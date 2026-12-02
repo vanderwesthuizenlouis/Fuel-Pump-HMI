@@ -2,7 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Fuel Pump Controller HMI</title>
+<title>Fuel Pro</title>
+<meta name="apple-mobile-web-app-title" content="Fuel Pro">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;1,700&family=Barlow:wght@400;500&display=swap" rel="stylesheet">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -14,6 +18,8 @@
     --panel:     #0b0b0b;
     --border:    #262626;
     --green:     #00e676;   /* headings */
+    --red:       #ff3b30;   /* brand, drag */
+    --race: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;   /* racy display font */
     --text:      #ffffff;   /* values and info */
     --muted:     #9c9c9c;   /* units, captions */
     --grid:      #1f1f1f;
@@ -29,77 +35,98 @@
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text);
-         font: 14px/1.35 "Segoe UI", Roboto, Arial, sans-serif; }
-  h1, h2, h3 { color: var(--green); margin: 0; font-weight: 600; }
-  h1 { font-size: 20px; }
-  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 6px; }
-  h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; margin: 14px 0 6px; }
+         font: 15px/1.35 "Barlow", "Segoe UI", Roboto, Arial, sans-serif; }
+  h1, h2, h3 { color: var(--green); margin: 0; font-family: var(--race); font-weight: 600; }
+  h1 { font-size: 30px; font-style: italic; font-weight: 700; letter-spacing: .04em; color: var(--text); line-height: 1; }
+  h1, h1 span { color: var(--green); }
+  h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .14em; margin-bottom: 4px; }
+  h3 { font-size: 14px; text-transform: uppercase; letter-spacing: .12em; margin: 16px 0 6px; }
   .muted { color: var(--muted); }
   .unit  { color: var(--muted); font-size: .6em; margin-left: 4px; }
 
   header { display: flex; align-items: center; gap: 16px; padding: 8px 18px;
            border-bottom: 1px solid var(--border); flex-wrap: wrap; }
   header .spacer { flex: 1; }
-  #connState { font-weight: 600; }
-  button { background: #141414; color: var(--text); border: 1px solid #3a3a3a; border-radius: 6px;
-           padding: 7px 14px; font: inherit; cursor: pointer; }
+  #connState { font-family: var(--race); font-weight: 600; text-transform: uppercase; letter-spacing: .08em; }
+  button { background: #141414; color: var(--text); border: 1px solid #3a3a3a; border-radius: 2px;
+           padding: 7px 16px; cursor: pointer;
+           font: 600 15px var(--race); text-transform: uppercase; letter-spacing: .1em; }
   button:hover { border-color: var(--green); }
   button.primary { border-color: var(--green); color: var(--green); }
-  button.active  { background: var(--green); color: #000; border-color: var(--green); font-weight: 600; }
+  button.active  { background: var(--green); color: #000; border-color: var(--green); }
+  #btnDrag.active { background: var(--red); border-color: var(--red); color: #000; }
   button:disabled { opacity: .4; cursor: default; }
   input[type=number], input[type=text], select {
-    background: #111; color: var(--text); border: 1px solid #3a3a3a; border-radius: 5px;
+    background: #111; color: var(--text); border: 1px solid #3a3a3a; border-radius: 2px;
     padding: 5px 7px; font: inherit; width: 90px; }
   input:focus, select:focus { outline: none; border-color: var(--green); }
   input.dirty { border-color: var(--warning); }
 
   #alarms { display: flex; gap: 8px; padding: 6px 18px; min-height: 36px; flex-wrap: wrap;
             border-bottom: 1px solid var(--border); align-items: center; }
-  .alarm { padding: 4px 10px; border-radius: 4px; font-weight: 600; font-size: 13px; color: #000; }
+  .alarm { padding: 3px 12px; border-radius: 2px; font: 600 15px var(--race); text-transform: uppercase; letter-spacing: .1em; color: #000; }
   .alarm.critical { background: var(--critical); }
   .alarm.warning  { background: var(--warning); }
   .alarm.ok       { background: transparent; color: var(--ok); border: 1px solid var(--ok); }
 
   main { padding: 12px 18px; }
-  @media (min-width: 1101px) {
-    aside { align-self: start; overflow-y: auto; }
-  }
-  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; }
-  .gateRow { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
-  .gateRow select { flex: 1; width: auto; }
-  .tiles { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 12px; }
-  .pumpRow { margin-top: 12px; }
-  @media (max-width: 800px) { .tiles { grid-template-columns: 1fr; } }
-  .big { font-size: 34px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 2px; padding: 10px 14px; }
+  .big { font: 600 60px/1 var(--race); font-variant-numeric: tabular-nums; }
+  .unit { font-family: var(--race); text-transform: uppercase; letter-spacing: .06em; }
+
+  /* pump load light strip (race-dash shift lights): total pump output across the fitted pumps */
+  #loadBar { display: flex; align-items: center; gap: 12px; padding: 8px 18px; border-bottom: 1px solid var(--border); }
+  #loadBar .lbl { font: 600 13px var(--race); letter-spacing: .14em; color: var(--muted); white-space: nowrap; }
+  #loadStrip { flex: 1; display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; }
+  #loadStrip i { height: 10px; background: #1c1c1c; border-radius: 1px; }
+  #loadStrip i.g { background: var(--green); } #loadStrip i.a { background: var(--warning); } #loadStrip i.r { background: var(--red); }
+  #loadPct { font: 600 18px var(--race); width: 48px; text-align: right; font-variant-numeric: tabular-nums; }
   .rows { display: grid; grid-template-columns: auto 1fr; gap: 3px 14px; font-variant-numeric: tabular-nums; }
   .rows span:nth-child(odd) { color: var(--muted); }
   .rows span:nth-child(even) { text-align: right; }
 
   .pumps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 4px; }
-  .pump .pct { font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; }
-  .pump .state { font-size: 12px; }
-  .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+  .pump { font: 600 15px var(--race); text-transform: uppercase; letter-spacing: .1em; }
+  .pump .pct { font: 600 44px/1.05 var(--race); letter-spacing: 0; font-variant-numeric: tabular-nums; }
+  .pump .state { font-size: 13px; }
+  .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 1px; margin-right: 6px; vertical-align: middle; }
 
   .chartWrap { position: relative; margin-top: 6px; }
   .chartHead { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 4px; }
-  .legend { display: flex; gap: 14px; font-size: 12px; color: var(--text); flex-wrap: wrap; }
+  .legend { display: flex; gap: 14px; font: 500 14px var(--race); text-transform: uppercase; letter-spacing: .08em; color: var(--text); flex-wrap: wrap; }
   .legend .dash { display: inline-block; width: 14px; border-top: 2px dashed var(--muted); margin-right: 6px; vertical-align: middle; }
   canvas { display: block; width: 100%; height: 150px; }
-  .tip { position: absolute; pointer-events: none; background: #111; border: 1px solid #3a3a3a; border-radius: 5px;
+  .tip { position: absolute; pointer-events: none; background: #111; border: 1px solid #3a3a3a; border-radius: 2px;
          padding: 6px 9px; font-size: 12px; display: none; white-space: nowrap; font-variant-numeric: tabular-nums; z-index: 5; }
 
-  /* settings drawer: slides in from the right over the page */
-  #drawer { position: fixed; top: 0; right: 0; height: 100vh; width: 380px; max-width: 92vw; z-index: 20;
-            background: var(--panel); border-left: 1px solid var(--border); overflow-y: auto; padding: 0 16px 16px;
-            transform: translateX(100%); transition: transform .25s ease; visibility: hidden; }
-  #drawer.open { transform: translateX(0); visibility: visible; }
-  #drawer .drawerHead { position: sticky; top: 0; background: var(--panel); display: flex; justify-content: space-between;
-            align-items: center; padding: 12px 0 8px; border-bottom: 1px solid var(--border); z-index: 1; }
-  #backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 15; opacity: 0; pointer-events: none; transition: opacity .25s; }
-  #backdrop.open { opacity: 1; pointer-events: auto; }
-  #btnCloseDrawer { padding: 4px 10px; font-size: 16px; line-height: 1; }
+  /* pages + bottom navigation bar */
+  .page { display: none; }
+  .page.active { display: block; }
+  main { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+  #tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: grid; grid-template-columns: repeat(3, 1fr);
+            background: #000; border-top: 1px solid var(--border); padding-bottom: env(safe-area-inset-bottom); }
+  .tab { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 0 10px;
+         background: transparent; color: var(--muted); border: 0; border-top: 3px solid transparent; border-radius: 0;
+         font: 600 14px var(--race); letter-spacing: .14em; }
+  .tab svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .tab:hover { color: var(--text); border-color: transparent; }
+  .tab.active, .tab.active:hover { color: var(--green); background: #0b0b0b; border-top-color: var(--green); }
+  /* Home: four boxes stacked, stretched to fill the screen down to the navigation bar */
+  #pageHome.active { display: flex; flex-direction: column; gap: 12px; }
+  .homeCard { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; }
+  .homeCard .big { font-size: clamp(40px, 8vh, 120px); }
+  .homeCard .pump .pct { font-size: clamp(30px, 6vh, 88px); }
+  .modeRow button { flex: 1; min-height: 46px; font-size: 17px; }
+  .settingsGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 12px; align-items: start; }
+  .settingsGrid h2 { margin-bottom: 8px; }
+  #blendValue { font: 600 26px var(--race); text-transform: uppercase; letter-spacing: .04em; }
+  .blendEnds { display: flex; justify-content: space-between; font: 600 14px var(--race); text-transform: uppercase;
+               letter-spacing: .1em; color: var(--muted); }
+  #inBlend { width: 100%; margin: 10px 0 4px; accent-color: var(--green); height: 28px; }
+  #inBlend.dirty { outline: 2px solid var(--warning); outline-offset: 2px; }
   .set { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; align-items: center; }
   .set label { color: var(--muted); }
+  .set input[type=number] { font: 600 17px var(--race); }
   .btnrow { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
   .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
   canvas { touch-action: pan-y; }
@@ -107,24 +134,22 @@
 
   /* ---------- phone ---------- */
   @media (max-width: 700px) {
-    body { font-size: 15px; }
+    body { font-size: 16px; }
     header { padding: 8px 12px; gap: 8px; }
-    header h1 { font-size: 17px; width: 100%; }
+    header h1 { font-size: 26px; width: 100%; }
     header .spacer { display: none; }
     #connState { flex: 1; font-size: 13px; }
     #notice { width: 100%; order: 9; font-size: 13px; }
     header button { padding: 8px 12px; min-height: 40px; }
     #alarms { padding: 6px 12px; }
-    main { padding: 10px 12px; }
-    .tiles { grid-template-columns: 1fr 1fr; gap: 10px; }
-    .tiles > .panel:last-child { grid-column: 1 / -1; }      /* mode across the full width */
-    .big { font-size: 30px; }
+    main { padding: 10px 12px calc(84px + env(safe-area-inset-bottom)); }
+    .big { font-size: 46px; }
+    #loadBar { padding: 6px 12px; gap: 8px; }
     .pumps { gap: 8px; }
-    .pump .pct { font-size: 24px; }
+    .pump .pct { font-size: 34px; }
     .chartHead { gap: 8px; }
     .legend { font-size: 11px; gap: 10px; }
-    #drawer { width: 100vw; max-width: 100vw; padding: 0 14px calc(16px + env(safe-area-inset-bottom)); }
-    #drawer .drawerHead { padding-top: calc(12px + env(safe-area-inset-top)); }
+    .settingsGrid { grid-template-columns: 1fr; }
     input[type=number], input[type=text], select { font-size: 16px; width: 110px; padding: 8px; }   /* 16px: no iOS zoom */
     #btnStreet, #btnDrag { flex: 1; min-height: 44px; }
     .btnrow button { min-height: 40px; }
@@ -139,50 +164,47 @@
 <div id="unsupported">This browser can't connect to the ESP32. On the PC use Chrome or Edge (USB or Bluetooth). On an iPhone open this page in the Bluefy app (Bluetooth).</div>
 
 <header>
-  <h1>Fuel Pump Controller</h1>
+  <h1>FUEL<span>PRO</span></h1>
   <span id="connState" class="muted">Not connected</span>
   <span id="notice" style="color:var(--critical);font-weight:600"></span>
   <div class="spacer"></div>
   <button id="btnDemo" title="Show simulated data without an ESP32">Demo</button>
-  <button id="btnSettings" aria-controls="drawer" aria-expanded="false">Settings &#9881;</button>
   <button id="btnUsb" class="primary" title="ESP32 on a USB cable (PC)">USB</button>
   <button id="btnBle" class="primary" title="ESP32 over Bluetooth (phone or PC)">Bluetooth</button>
   <button id="btnDisconnect" style="display:none">Disconnect</button>
 </header>
 
+<div id="loadBar" title="Total output of the fitted pumps">
+  <span class="lbl">PUMP LOAD</span>
+  <div id="loadStrip"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <span id="loadPct">0%</span>
+</div>
+
 <div id="alarms"><span class="muted">No data yet</span></div>
 
 <main>
-  <section>
-    <div class="tiles">
-      <div class="panel">
-        <h2>Fuel pressure</h2>
-        <div class="big"><span id="vPressure">--</span><span class="unit">bar</span></div>
-      </div>
-      <div class="panel">
-        <h2>J538 duty</h2>
-        <div class="big"><span id="vDuty">--</span><span class="unit">%</span></div>
-      </div>
-      <div class="panel">
-        <h2>Mode</h2>
-        <div class="btnrow" style="margin-top:0">
-          <button id="btnStreet">STREET</button>
-          <button id="btnDrag">DRAG</button>
-          <span id="vMode" class="muted" style="display:none"></span>
-        </div>
-        <div class="gateRow">
-          <span class="muted">J538 gate</span>
-          <select id="selGate">
-          <option value="auto">Auto (follow J538)</option>
-          <option value="open">Forced open (bench)</option>
-          <option value="closed">Forced closed</option>
-          </select>
-        </div>
+  <section id="pageHome" class="page">
+    <div class="panel homeCard">
+      <h2>Mode</h2>
+      <div class="btnrow modeRow" style="margin-top:0">
+        <button id="btnStreet">STREET</button>
+        <button id="btnDrag">DRAG</button>
+        <span id="vMode" class="muted" style="display:none"></span>
       </div>
     </div>
 
-    <div class="panel pumpRow">
-        <h2>Pump outputs</h2>
+    <div class="panel homeCard">
+      <h2>Fuel pressure</h2>
+      <div class="big"><span id="vPressure">--</span><span class="unit">bar</span></div>
+    </div>
+
+    <div class="panel homeCard">
+      <h2>Fuel demand</h2>
+      <div class="big"><span id="vDuty">--</span><span class="unit">%</span></div>
+    </div>
+
+    <div class="panel homeCard">
+      <h2>Pump outputs</h2>
       <div class="pumps">
         <div class="pump">
           <div><span class="swatch" style="background:var(--s-pump1)"></span>Pump 1</div>
@@ -202,7 +224,10 @@
       </div>
     </div>
 
-    <div class="panel" style="margin-top:12px">
+  </section>
+
+  <section id="pageGraphs" class="page">
+    <div class="panel">
       <div class="chartHead">
         <h2 style="margin:0">Trends</h2>
         <span class="muted">Window</span>
@@ -228,9 +253,9 @@
 
       <div class="chartWrap">
         <div class="chartHead">
-          <h3 style="margin:6px 0 0">J538 duty and pump outputs (%)</h3>
+          <h3 style="margin:6px 0 0">Fuel demand and pump outputs (%)</h3>
           <div class="legend">
-            <span><span class="dash" style="border-top-color:var(--s-j538)"></span>J538 duty</span>
+            <span><span class="dash" style="border-top-color:var(--s-j538)"></span>Fuel demand</span>
             <span><span class="swatch" style="background:var(--s-pump1)"></span>Pump 1</span>
             <span><span class="swatch" style="background:var(--s-pump2)"></span>Pump 2</span>
             <span><span class="swatch" style="background:var(--s-pump3)"></span>Pump 3</span>
@@ -242,17 +267,20 @@
     </div>
   </section>
 
-</main>
-
-<div id="backdrop"></div>
-<aside id="drawer" role="dialog" aria-label="Settings">
-      <div class="drawerHead">
-        <h2 style="margin:0">Settings</h2><button id="btnCloseDrawer" title="Close (Esc)">&#10005;</button>
+  <section id="pageSettings" class="page">
+    <div class="hint" style="margin:0 0 10px">Fields show what the ESP32 is using. Changes apply straight away; press <b>Save to ESP32</b> to keep them after a restart.</div>
+    <div class="settingsGrid">
+      <div class="panel">
+        <h2>Control blend</h2>
+        <div id="blendValue">--</div>
+        <input id="inBlend" type="range" min="0" max="100" step="5" value="40" aria-label="Control blend, percent J538">
+        <div class="blendEnds"><span>&#9664; Pressure</span><span>J538 &#9654;</span></div>
+        <div class="hint" id="blendText">Output = J538 command x blend + pressure command x (100 % - blend).</div>
+        <div class="btnrow"><button id="btnApplyBlend">Apply blend</button></div>
+        <div class="hint">0 % = pressure transmitter only. 100 % = J538 only, the pressure is not used.</div>
       </div>
-      <div>
-      <div class="hint" style="margin:10px 0 6px">Fields show what the ESP32 is using. Changes apply straight away; press <b>Save to ESP32</b> to keep them after a restart.</div>
-
-      <h3>Pressure PI controller</h3>
+      <div class="panel">
+      <h2>Pressure PI controller</h2>
       <div class="set">
         <label for="inTarget">Target (bar)</label><input id="inTarget" type="number" step="0.1">
         <label for="inKp">Kp (pumps / bar)</label><input id="inKp" type="number" step="0.1" min="0">
@@ -260,8 +288,9 @@
         <label for="inLeak">Leak (per s)</label><input id="inLeak" type="number" step="0.01" min="0">
       </div>
       <div class="btnrow"><button id="btnApplyPi">Apply PI</button></div>
-
-      <h3>Pressure transmitter range</h3>
+      </div>
+      <div class="panel">
+      <h2>Pressure transmitter range</h2>
       <div class="set">
         <label for="inVLow">Low point: volts at A0</label><input id="inVLow" type="number" step="0.001">
         <label for="inBarLow">= bar</label><input id="inBarLow" type="number" step="0.1">
@@ -274,8 +303,9 @@
         <button id="btnPresetBosch" title="0.5-4.5 V sensor through the 10k + 22k divider">Bosch PST-F1</button>
       </div>
       <div class="hint">Presets only fill the fields; press Apply range to send them. Amber border = typed in, not applied yet.</div>
-
-      <h3>Sensor fault check</h3>
+      </div>
+      <div class="panel">
+      <h2>Sensor fault check</h2>
       <div class="set">
         <label for="inFault">Check on</label><input id="inFault" type="checkbox" style="justify-self:end">
         <label for="inFaultLo">Fault below (V at A0)</label><input id="inFaultLo" type="number" step="0.001">
@@ -283,8 +313,9 @@
       </div>
       <div class="btnrow"><button id="btnApplyFault">Apply fault check</button></div>
       <div class="hint">A fault puts every fitted pump at 100 %. Keep it off with the bench pot.</div>
-
-      <h3>Fitted pumps</h3>
+      </div>
+      <div class="panel">
+      <h2>Fitted pumps</h2>
       <div class="btnrow" style="align-items:center">
         <label><input type="checkbox" id="fit1"> 1</label>
         <label><input type="checkbox" id="fit2"> 2</label>
@@ -299,7 +330,16 @@
         <button id="btnDefaults">Defaults</button>
       </div>
       </div>
-</aside>
+    </div>
+  </section>
+</main>
+
+<nav id="tabbar" aria-label="Pages">
+  <button class="tab" data-page="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg><span>Home</span></button>
+  <button class="tab" data-page="Graphs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="M6 15l4-5 4 3 6-7"/></svg><span>Graphs</span></button>
+  <button class="tab" data-page="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Settings</span></button>
+</nav>
+
 
 <script>
 "use strict";
@@ -489,12 +529,12 @@ function handleData(f) {
   const d = {
     ms: n(1), mode: +f[2], gate: +f[3], p: n(4), tgt: n(5), a0: n(6), sensorOk: +f[7], low: +f[8],
     duty: n(9), driving: +f[10], j538Ok: +f[11], ff: n(12), P: n(13), I: n(14), PI: n(15),
-    demand: n(16), pumpsOn: +f[17], o: [n(18), n(19), n(20)], fit: +f[21], gateMode: +f[22]
+    demand: n(16), pumpsOn: +f[17], o: [n(18), n(19), n(20)], fit: +f[21]
   };
   lastDataAt = performance.now();
   updateLive(d);
   if (!paused) {
-    samples.push({ t: performance.now() / 1000, p: d.p, tgt: d.tgt, duty: d.duty, o1: d.o[0], o2: d.o[1], o3: d.o[2] });
+    samples.push({ t: performance.now() / 1000, p: d.p, tgt: d.tgt, duty: fuelDemand(d), o1: d.o[0], o2: d.o[1], o3: d.o[2] });
     if (samples.length > MAX_SAMPLES) samples.shift();
   }
 }
@@ -510,17 +550,37 @@ function handleSettings(f) {
   set("inFaultLo", f[10]); set("inFaultHi", f[11]);
   const fit = +f[12];
   $("fit1").checked = !!(fit & 1); $("fit2").checked = !!(fit & 2); $("fit3").checked = !!(fit & 4);
+  if (f.length > 13) { set("inBlend", f[13]); showBlend(); }     // firmware v1.5 and later
+}
+
+// Control blend label: "40 % J538 / 60 % pressure"
+function showBlend() {
+  const b = +$("inBlend").value;
+  $("blendValue").textContent = b === 0 ? "Pressure only" : b === 100 ? "J538 only" : `${b}% J538 · ${100 - b}% pressure`;
 }
 
 // ---------- live values ----------
 const fmt = (v, d) => (isFinite(v) ? v.toFixed(d) : "--");
 
+// Pump load strip: total output of the fitted pumps, 12 lights (green, amber, red like shift lights)
+function updateLoadStrip(d) {
+  let fitted = 0, total = 0;
+  for (let i = 0; i < 3; i++) if (d.fit & (1 << i)) { fitted++; total += Math.max(0, Math.min(100, d.o[i])); }
+  const load = fitted && d.gate ? total / (fitted * 100) : 0;
+  const lit = Math.round(load * 12);
+  [...$("loadStrip").children].forEach((el, i) => { el.className = i < lit ? (i < 6 ? "g" : i < 9 ? "a" : "r") : ""; });
+  $("loadPct").textContent = Math.round(load * 100) + "%";
+}
+
+// Fuel demand shown to the driver. The J538 signal on A1 is inverted (100 % duty = J538 off),
+// so demand = 100 - duty: 0 % with the J538 off, 100 % when it drives flat out.
+const fuelDemand = d => Math.max(0, Math.min(100, 100 - d.duty));
+
 function updateLive(d) {
   $("connState").textContent = demoTimer ? "DEMO - simulated data" : (link && link.kind === "ble" ? "Bluetooth connected" : "USB connected");
   $("connState").className = "";
   $("vPressure").textContent = fmt(d.p, 2);
-  $("vDuty").textContent = fmt(d.duty, 0);
-  if (document.activeElement !== $("selGate")) $("selGate").value = ["auto", "open", "closed"][d.gateMode] || "auto";
+  $("vDuty").textContent = fmt(fuelDemand(d), 0);
   $("vMode").textContent = d.mode === 1 ? "DRAG" : "STREET";
   $("btnStreet").classList.toggle("active", d.mode === 0);
   $("btnDrag").classList.toggle("active", d.mode === 1);
@@ -535,9 +595,9 @@ function updateLive(d) {
   if (!d.sensorOk) a.push(["critical", "SENSOR FAULT - all pumps 100 %"]);
   if (!d.j538Ok) a.push(["critical", "NO J538 READING"]);
   if (d.low) a.push(["warning", "LOW PRESSURE"]);
-  if (d.gateMode === 1) a.push(["warning", "GATE FORCED OPEN (bench)"]);
   if (!a.length) a.push(["ok", "All OK"]);
   $("alarms").innerHTML = a.map(([c, t]) => `<span class="alarm ${c}">${t}</span>`).join("");
+  updateLoadStrip(d);
 }
 
 setInterval(() => {   // stale data watchdog
@@ -559,7 +619,7 @@ const charts = [
     ] },
   { canvas: $("cOutputs"), tip: $("tipOutputs"), yMin: 0, yMax: () => 100, unit: "%", dec: 0,
     series: [
-      { key: "duty", name: "J538 duty", color: () => css("--s-j538"), dash: [6, 4] },
+      { key: "duty", name: "Fuel demand", color: () => css("--s-j538"), dash: [6, 4] },
       { key: "o1", name: "Pump 1", color: () => css("--s-pump1") },
       { key: "o2", name: "Pump 2", color: () => css("--s-pump2") },
       { key: "o3", name: "Pump 3", color: () => css("--s-pump3") },
@@ -570,6 +630,7 @@ let hover = null;   // {x} in CSS px, shared by both charts
 function drawChart(c) {
   const cv = c.canvas, dpr = window.devicePixelRatio || 1;
   const W = cv.clientWidth, H = cv.clientHeight;
+  if (!W || !H) { c.tip.style.display = "none"; return; }   // page not shown
   if (cv.width !== W * dpr || cv.height !== H * dpr) { cv.width = W * dpr; cv.height = H * dpr; }
   const g = cv.getContext("2d");
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -584,8 +645,8 @@ function drawChart(c) {
 
   // grid + axes (recessive)
   g.strokeStyle = css("--grid"); g.lineWidth = 1; g.fillStyle = css("--muted");
-  g.font = "11px Segoe UI, Arial"; g.textAlign = "right"; g.textBaseline = "middle";
-  const steps = 5;
+  g.font = "500 13px 'Barlow Condensed', 'Arial Narrow', sans-serif"; g.textAlign = "right"; g.textBaseline = "middle";
+  const steps = ph < 110 ? 2 : 5;          // fewer gridlines when the chart is short
   for (let i = 0; i <= steps; i++) {
     const v = yMin + (yMax - yMin) * i / steps, y = Y(v);
     g.beginPath(); g.moveTo(L, Math.round(y) + .5); g.lineTo(W - R, Math.round(y) + .5); g.stroke();
@@ -627,13 +688,24 @@ function drawChart(c) {
 }
 
 // charts take whatever height is left on the screen, so nothing needs scrolling
+// Home fills the screen between the header and the navigation bar
+function fitHome() {
+  const home = $("pageHome");
+  if (!home.classList.contains("active")) return;
+  const pad = parseFloat(getComputedStyle(document.querySelector("main")).paddingBottom);
+  home.style.minHeight = Math.max(0, innerHeight - home.getBoundingClientRect().top - scrollY - pad - 4) + "px";
+}
+addEventListener("resize", fitHome);
+if (document.fonts) document.fonts.ready.then(() => { fitHome(); fitCharts(); });
+
+// On the Graphs page both charts share the height between the header and the navigation bar
 function fitCharts() {
   const c1 = $("cPressure"), c2 = $("cOutputs");
-  if (innerWidth <= 700) { c1.style.height = c2.style.height = "150px"; return; }   // phone: page scrolls
+  if (!$("pageGraphs").classList.contains("active")) return;
   c1.style.height = c2.style.height = "100px";
-  const bottom = c2.closest(".panel").getBoundingClientRect().bottom + scrollY;
-  const spare = innerHeight - bottom - 22;
-  const h = Math.max(80, Math.min(320, 100 + Math.floor(spare / 2)));
+  const bottom = c2.closest(".panel").getBoundingClientRect().bottom;
+  const spare = innerHeight - bottom - parseFloat(getComputedStyle(document.querySelector("main")).paddingBottom) - 2;
+  const h = Math.max(innerWidth <= 700 ? 130 : 90, Math.min(420, 100 + Math.floor(spare / 2)));
   c1.style.height = c2.style.height = h + "px";
 }
 addEventListener("resize", fitCharts);
@@ -655,11 +727,14 @@ $("btnBle").onclick = connectBle;
 $("btnDisconnect").onclick = disconnect;
 $("btnStreet").onclick = () => send("mode street");
 $("btnDrag").onclick = () => send("mode drag");
-$("selGate").onchange = e => send("gate " + e.target.value);
 $("btnPause").onclick = () => { paused = !paused; $("btnPause").textContent = paused ? "Resume" : "Pause"; };
 // typed-in values are marked "dirty" until applied, so incoming settings don't overwrite them
 document.querySelectorAll(".set input[type=number]").forEach(el => el.addEventListener("input", () => el.classList.add("dirty")));
 const clean = ids => ids.forEach(id => $(id).classList.remove("dirty"));
+
+$("inBlend").addEventListener("input", () => { $("inBlend").classList.add("dirty"); showBlend(); });
+$("btnApplyBlend").onclick = () => { $("inBlend").classList.remove("dirty"); send("blend " + $("inBlend").value); };
+showBlend();
 
 $("btnApplyPi").onclick = async () => {
   const ids = ["inTarget", "inKp", "inKi", "inLeak"];
@@ -689,39 +764,41 @@ $("btnSave").onclick = () => send("save");
 $("btnRead").onclick = () => { clean([...document.querySelectorAll(".set input")].map(e => e.id)); send("get"); log("Settings read from ESP32"); };
 $("btnDefaults").onclick = () => { if (confirm("Put all settings back to the defaults in the code? (Not saved until you press Save.)")) send("defaults"); };
 
-// ---------- settings drawer (slides in from the right) ----------
-function setDrawer(open) {
-  $("drawer").classList.toggle("open", open);
-  $("backdrop").classList.toggle("open", open);
-  $("btnSettings").setAttribute("aria-expanded", open);
-  $("btnSettings").classList.toggle("active", open);
+// ---------- pages (bottom navigation bar) ----------
+function showPage(name) {
+  document.querySelectorAll(".page").forEach(p => p.classList.toggle("active", p.id === "page" + name));
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.page === name));
+  try { localStorage.setItem("fuelProPage", name); } catch (_) {}
+  scrollTo(0, 0);
+  if (name === "Graphs") fitCharts();
+  if (name === "Home") fitHome();
 }
-$("btnSettings").onclick = () => setDrawer(!$("drawer").classList.contains("open"));
-$("btnCloseDrawer").onclick = () => setDrawer(false);
-$("backdrop").onclick = () => setDrawer(false);
-addEventListener("keydown", e => { if (e.key === "Escape") setDrawer(false); });
+document.querySelectorAll(".tab").forEach(t => t.onclick = () => showPage(t.dataset.page));
+let startPage = "Home";
+try { startPage = localStorage.getItem("fuelProPage") || "Home"; } catch (_) {}
+showPage(["Home", "Graphs", "Settings"].includes(startPage) ? startPage : "Home");
 
 if (!navigator.serial && !navigator.bluetooth) $("unsupported").style.display = "block";
 updateConnButtons();
 
 // ---------- demo mode (simulated ESP32, for a look without hardware) ----------
-const demo = { t: 0, mode: 0, o: [0, 0, 0], I: 0, p: 0, gateMode: 0, openedAt: -1,
-  s: { kp: 1, ki: 1, leak: 0.05, target: 3, vLow: 0, barLow: 0, vHigh: 3.3, barHigh: 10, fault: 0, fLo: 0.172, fHi: 3.266, fit: 7 } };
+const demo = { t: 0, mode: 0, o: [0, 0, 0], I: 0, p: 0, openedAt: -1,
+  s: { kp: 1, ki: 1, leak: 0.05, target: 3, vLow: 0, barLow: 0, vHigh: 3.3, barHigh: 10, fault: 0, fLo: 0.172, fHi: 3.266, fit: 7, blend: 40 } };
 function demoSettingsLine() {
   const s = demo.s;
-  return ["S", s.kp, s.ki, s.leak, s.target, s.vLow, s.barLow, s.vHigh, s.barHigh, s.fault, s.fLo, s.fHi, s.fit].join(",");
+  return ["S", s.kp, s.ki, s.leak, s.target, s.vLow, s.barLow, s.vHigh, s.barHigh, s.fault, s.fLo, s.fHi, s.fit, s.blend].join(",");
 }
 function demoCommand(cmd) {
   const [w, ...a] = cmd.split(" "), s = demo.s;
   if (cmd === "mode street") demo.mode = 0;
   else if (cmd === "mode drag") demo.mode = 1;
+  else if (w === "blend") s.blend = +a[0];
   else if (w === "kp") s.kp = +a[0]; else if (w === "ki") s.ki = +a[0];
   else if (w === "leak") s.leak = +a[0]; else if (w === "target") s.target = +a[0];
   else if (w === "scale") [s.vLow, s.barLow, s.vHigh, s.barHigh] = a.map(Number);
   else if (cmd === "fault on") s.fault = 1; else if (cmd === "fault off") s.fault = 0;
   else if (w === "faultlimits") [s.fLo, s.fHi] = a.map(Number);
   else if (w === "fit") s.fit = (a[0][0] === "1" ? 1 : 0) | (a[0][1] === "1" ? 2 : 0) | (a[0][2] === "1" ? 4 : 0);
-  else if (w === "gate") demo.gateMode = { auto: 0, open: 1, closed: 2 }[a[0]];
   handleSettings(demoSettingsLine().split(","));
 }
 function demoStep() {
@@ -729,14 +806,14 @@ function demoStep() {
   const cyc = d.t % 40;
   const duty = cyc < 8 ? 70 : cyc < 18 ? 40 : cyc < 26 ? 8 : cyc < 36 ? 70 : 100;     // idle, cruise, full, idle, off
   const engine = duty >= 97 ? 0 : (70 - Math.min(duty, 70)) / 70 * 2.2 + 0.3;
-  const gate = d.gateMode === 1 || (d.gateMode === 0 && duty < 97);
+  const gate = duty < 97;                        // pumps only run while the J538 drives
   const ff = 0.4 + Math.max(0, Math.min(1, (duty - 70) / -70)) * 2.1;
   if (gate && d.openedAt < 0) d.openedAt = d.t; if (!gate) d.openedAt = -1;
   const priming = gate && d.t - d.openedAt < 1.0;                                   // like PRIME_HOLD_MS
   const err = s.target - d.p, e = priming || Math.abs(err) <= 0.05 ? 0 : err;
   if (priming) d.I = 0;
-  d.I = Math.max(0, Math.min(3 - ff, d.I + (e > 0 ? s.ki * e * 0.1 : e < 0 ? s.ki * e * 0.1 : -s.leak * 0.1)));
-  const P = s.kp * e, PI = Math.max(0, P + d.I), demand = gate ? Math.min(3, ff + PI) : 0;
+  d.I = Math.max(0, Math.min(3, d.I + (e > 0 ? s.ki * e * 0.1 : e < 0 ? s.ki * e * 0.1 : -s.leak * 0.1)));
+  const w = s.blend / 100, P = s.kp * e, PI = Math.max(0, P + d.I), demand = gate ? Math.min(3, w * ff + (1 - w) * PI) : 0;
   let on = 1; while (on < 3 && demand - (on - 1) >= 0.85) on++;
   const want = [0, 0, 0];
   if (gate) for (let k = 0; k < on; k++) want[k] = k < on - 1 ? 100 : Math.max(30, Math.min(100, (demand - (on - 1)) * 100));
@@ -752,7 +829,7 @@ function demoStep() {
   const a0 = s.vLow + (d.p - s.barLow) / (s.barHigh - s.barLow) * (s.vHigh - s.vLow);
   handleLine(["D", Math.round(d.t * 1000), d.mode, gate ? 1 : 0, d.p.toFixed(3), s.target, a0.toFixed(3), 1, low,
     duty.toFixed(1), duty < 97 ? 1 : 0, 1, ff.toFixed(3), P.toFixed(3), d.I.toFixed(3), PI.toFixed(3), demand.toFixed(3),
-    on, d.o[0].toFixed(1), d.o[1].toFixed(1), d.o[2].toFixed(1), s.fit, d.gateMode].join(","));
+    on, d.o[0].toFixed(1), d.o[1].toFixed(1), d.o[2].toFixed(1), s.fit, 0].join(","));
 }
 function startDemo() {
   if (connected) return;
