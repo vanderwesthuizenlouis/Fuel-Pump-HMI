@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fuel Pump Controller HMI</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#000000">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg:        #000000;
+    --panel:     #0b0b0b;
+    --border:    #262626;
+    --green:     #00e676;   /* headings */
+    --text:      #ffffff;   /* values and info */
+    --muted:     #9c9c9c;   /* units, captions */
+    --grid:      #1f1f1f;
+    --critical:  #ff5252;
+    --warning:   #ffb300;
+    --ok:        #00e676;
+    /* series (validated on #000: CVD and normal-vision separation pass) */
+    --s-pressure:#338ced;
+    --s-j538:    #338ced;
+    --s-pump1:   #e76624;
+    --s-pump2:   #00a888;
+    --s-pump3:   #d28e05;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 14px/1.35 "Segoe UI", Roboto, Arial, sans-serif; }
+  h1, h2, h3 { color: var(--green); margin: 0; font-weight: 600; }
+  h1 { font-size: 20px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 6px; }
+  h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; margin: 14px 0 6px; }
+  .muted { color: var(--muted); }
+  .unit  { color: var(--muted); font-size: .6em; margin-left: 4px; }
+
+  header { display: flex; align-items: center; gap: 16px; padding: 8px 18px;
+           border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+  header .spacer { flex: 1; }
+  #connState { font-weight: 600; }
+  button { background: #141414; color: var(--text); border: 1px solid #3a3a3a; border-radius: 6px;
+           padding: 7px 14px; font: inherit; cursor: pointer; }
+  button:hover { border-color: var(--green); }
+  button.primary { border-color: var(--green); color: var(--green); }
+  button.active  { background: var(--green); color: #000; border-color: var(--green); font-weight: 600; }
+  button:disabled { opacity: .4; cursor: default; }
+  input[type=number], input[type=text], select {
+    background: #111; color: var(--text); border: 1px solid #3a3a3a; border-radius: 5px;
+    padding: 5px 7px; font: inherit; width: 90px; }
+  input:focus, select:focus { outline: none; border-color: var(--green); }
+  input.dirty { border-color: var(--warning); }
+
+  #alarms { display: flex; gap: 8px; padding: 6px 18px; min-height: 36px; flex-wrap: wrap;
+            border-bottom: 1px solid var(--border); align-items: center; }
+  .alarm { padding: 4px 10px; border-radius: 4px; font-weight: 600; font-size: 13px; color: #000; }
+  .alarm.critical { background: var(--critical); }
+  .alarm.warning  { background: var(--warning); }
+  .alarm.ok       { background: transparent; color: var(--ok); border: 1px solid var(--ok); }
+
+  main { padding: 12px 18px; }
+  @media (min-width: 1101px) {
+    aside { align-self: start; overflow-y: auto; }
+  }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; }
+  .gateRow { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+  .gateRow select { flex: 1; width: auto; }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 12px; }
+  .pumpRow { margin-top: 12px; }
+  @media (max-width: 800px) { .tiles { grid-template-columns: 1fr; } }
+  .big { font-size: 34px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .rows { display: grid; grid-template-columns: auto 1fr; gap: 3px 14px; font-variant-numeric: tabular-nums; }
+  .rows span:nth-child(odd) { color: var(--muted); }
+  .rows span:nth-child(even) { text-align: right; }
+
+  .pumps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 4px; }
+  .pump .pct { font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .pump .state { font-size: 12px; }
+  .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+
+  .chartWrap { position: relative; margin-top: 6px; }
+  .chartHead { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 4px; }
+  .legend { display: flex; gap: 14px; font-size: 12px; color: var(--text); flex-wrap: wrap; }
+  .legend .dash { display: inline-block; width: 14px; border-top: 2px dashed var(--muted); margin-right: 6px; vertical-align: middle; }
+  canvas { display: block; width: 100%; height: 150px; }
+  .tip { position: absolute; pointer-events: none; background: #111; border: 1px solid #3a3a3a; border-radius: 5px;
+         padding: 6px 9px; font-size: 12px; display: none; white-space: nowrap; font-variant-numeric: tabular-nums; z-index: 5; }
+
+  /* settings drawer: slides in from the right over the page */
+  #drawer { position: fixed; top: 0; right: 0; height: 100vh; width: 380px; max-width: 92vw; z-index: 20;
+            background: var(--panel); border-left: 1px solid var(--border); overflow-y: auto; padding: 0 16px 16px;
+            transform: translateX(100%); transition: transform .25s ease; visibility: hidden; }
+  #drawer.open { transform: translateX(0); visibility: visible; }
+  #drawer .drawerHead { position: sticky; top: 0; background: var(--panel); display: flex; justify-content: space-between;
+            align-items: center; padding: 12px 0 8px; border-bottom: 1px solid var(--border); z-index: 1; }
+  #backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 15; opacity: 0; pointer-events: none; transition: opacity .25s; }
+  #backdrop.open { opacity: 1; pointer-events: auto; }
+  #btnCloseDrawer { padding: 4px 10px; font-size: 16px; line-height: 1; }
+  .set { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; align-items: center; }
+  .set label { color: var(--muted); }
+  .btnrow { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  canvas { touch-action: pan-y; }
+  body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+
+  /* ---------- phone ---------- */
+  @media (max-width: 700px) {
+    body { font-size: 15px; }
+    header { padding: 8px 12px; gap: 8px; }
+    header h1 { font-size: 17px; width: 100%; }
+    header .spacer { display: none; }
+    #connState { flex: 1; font-size: 13px; }
+    #notice { width: 100%; order: 9; font-size: 13px; }
+    header button { padding: 8px 12px; min-height: 40px; }
+    #alarms { padding: 6px 12px; }
+    main { padding: 10px 12px; }
+    .tiles { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .tiles > .panel:last-child { grid-column: 1 / -1; }      /* mode across the full width */
+    .big { font-size: 30px; }
+    .pumps { gap: 8px; }
+    .pump .pct { font-size: 24px; }
+    .chartHead { gap: 8px; }
+    .legend { font-size: 11px; gap: 10px; }
+    #drawer { width: 100vw; max-width: 100vw; padding: 0 14px calc(16px + env(safe-area-inset-bottom)); }
+    #drawer .drawerHead { padding-top: calc(12px + env(safe-area-inset-top)); }
+    input[type=number], input[type=text], select { font-size: 16px; width: 110px; padding: 8px; }   /* 16px: no iOS zoom */
+    #btnStreet, #btnDrag { flex: 1; min-height: 44px; }
+    .btnrow button { min-height: 40px; }
+    #selWindow { width: 90px !important; }
+    input[type=checkbox] { width: 22px; height: 22px; }
+  }
+  #unsupported { display: none; background: var(--critical); color: #000; padding: 10px 18px; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<div id="unsupported">This browser can't connect to the ESP32. On the PC use Chrome or Edge (USB or Bluetooth). On an iPhone open this page in the Bluefy app (Bluetooth).</div>
+
+<header>
+  <h1>Fuel Pump Controller</h1>
+  <span id="connState" class="muted">Not connected</span>
+  <span id="notice" style="color:var(--critical);font-weight:600"></span>
+  <div class="spacer"></div>
+  <button id="btnDemo" title="Show simulated data without an ESP32">Demo</button>
+  <button id="btnSettings" aria-controls="drawer" aria-expanded="false">Settings &#9881;</button>
+  <button id="btnUsb" class="primary" title="ESP32 on a USB cable (PC)">USB</button>
+  <button id="btnBle" class="primary" title="ESP32 over Bluetooth (phone or PC)">Bluetooth</button>
+  <button id="btnDisconnect" style="display:none">Disconnect</button>
+</header>
+
+<div id="alarms"><span class="muted">No data yet</span></div>
+
+<main>
+  <section>
+    <div class="tiles">
+      <div class="panel">
+        <h2>Fuel pressure</h2>
+        <div class="big"><span id="vPressure">--</span><span class="unit">bar</span></div>
+      </div>
+      <div class="panel">
+        <h2>J538 duty</h2>
+        <div class="big"><span id="vDuty">--</span><span class="unit">%</span></div>
+      </div>
+      <div class="panel">
+        <h2>Mode</h2>
+        <div class="btnrow" style="margin-top:0">
+          <button id="btnStreet">STREET</button>
+          <button id="btnDrag">DRAG</button>
+          <span id="vMode" class="muted" style="display:none"></span>
+        </div>
+        <div class="gateRow">
+          <span class="muted">J538 gate</span>
+          <select id="selGate">
+          <option value="auto">Auto (follow J538)</option>
+          <option value="open">Forced open (bench)</option>
+          <option value="closed">Forced closed</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel pumpRow">
+        <h2>Pump outputs</h2>
+      <div class="pumps">
+        <div class="pump">
+          <div><span class="swatch" style="background:var(--s-pump1)"></span>Pump 1</div>
+          <div class="pct"><span id="vO1">--</span><span class="unit">%</span></div>
+          <div class="state muted" id="sO1"></div>
+        </div>
+        <div class="pump">
+          <div><span class="swatch" style="background:var(--s-pump2)"></span>Pump 2</div>
+          <div class="pct"><span id="vO2">--</span><span class="unit">%</span></div>
+          <div class="state muted" id="sO2"></div>
+        </div>
+        <div class="pump">
+          <div><span class="swatch" style="background:var(--s-pump3)"></span>Pump 3</div>
+          <div class="pct"><span id="vO3">--</span><span class="unit">%</span></div>
+          <div class="state muted" id="sO3"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:12px">
+      <div class="chartHead">
+        <h2 style="margin:0">Trends</h2>
+        <span class="muted">Window</span>
+        <select id="selWindow" style="width:90px">
+          <option value="30">30 s</option>
+          <option value="60" selected>60 s</option>
+          <option value="120">120 s</option>
+        </select>
+        <button id="btnPause">Pause</button>
+      </div>
+
+      <div class="chartWrap">
+        <div class="chartHead">
+          <h3 style="margin:6px 0 0">Fuel pressure (bar)</h3>
+          <div class="legend">
+            <span><span class="swatch" style="background:var(--s-pressure)"></span>Pressure</span>
+            <span><span class="dash"></span>Target</span>
+          </div>
+        </div>
+        <canvas id="cPressure"></canvas>
+        <div class="tip" id="tipPressure"></div>
+      </div>
+
+      <div class="chartWrap">
+        <div class="chartHead">
+          <h3 style="margin:6px 0 0">J538 duty and pump outputs (%)</h3>
+          <div class="legend">
+            <span><span class="dash" style="border-top-color:var(--s-j538)"></span>J538 duty</span>
+            <span><span class="swatch" style="background:var(--s-pump1)"></span>Pump 1</span>
+            <span><span class="swatch" style="background:var(--s-pump2)"></span>Pump 2</span>
+            <span><span class="swatch" style="background:var(--s-pump3)"></span>Pump 3</span>
+          </div>
+        </div>
+        <canvas id="cOutputs"></canvas>
+        <div class="tip" id="tipOutputs"></div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<div id="backdrop"></div>
+<aside id="drawer" role="dialog" aria-label="Settings">
+      <div class="drawerHead">
+        <h2 style="margin:0">Settings</h2><button id="btnCloseDrawer" title="Close (Esc)">&#10005;</button>
+      </div>
+      <div>
+      <div class="hint" style="margin:10px 0 6px">Fields show what the ESP32 is using. Changes apply straight away; press <b>Save to ESP32</b> to keep them after a restart.</div>
+
+      <h3>Pressure PI controller</h3>
+      <div class="set">
+        <label for="inTarget">Target (bar)</label><input id="inTarget" type="number" step="0.1">
+        <label for="inKp">Kp (pumps / bar)</label><input id="inKp" type="number" step="0.1" min="0">
+        <label for="inKi">Ki (pumps / bar / s)</label><input id="inKi" type="number" step="0.1" min="0">
+        <label for="inLeak">Leak (per s)</label><input id="inLeak" type="number" step="0.01" min="0">
+      </div>
+      <div class="btnrow"><button id="btnApplyPi">Apply PI</button></div>
+
+      <h3>Pressure transmitter range</h3>
+      <div class="set">
+        <label for="inVLow">Low point: volts at A0</label><input id="inVLow" type="number" step="0.001">
+        <label for="inBarLow">= bar</label><input id="inBarLow" type="number" step="0.1">
+        <label for="inVHigh">High point: volts at A0</label><input id="inVHigh" type="number" step="0.001">
+        <label for="inBarHigh">= bar</label><input id="inBarHigh" type="number" step="0.1">
+      </div>
+      <div class="btnrow">
+        <button id="btnApplyScale">Apply range</button>
+        <button id="btnPresetPot" title="0 V = 0 bar, 3.3 V = 10 bar">Bench pot</button>
+        <button id="btnPresetBosch" title="0.5-4.5 V sensor through the 10k + 22k divider">Bosch PST-F1</button>
+      </div>
+      <div class="hint">Presets only fill the fields; press Apply range to send them. Amber border = typed in, not applied yet.</div>
+
+      <h3>Sensor fault check</h3>
+      <div class="set">
+        <label for="inFault">Check on</label><input id="inFault" type="checkbox" style="justify-self:end">
+        <label for="inFaultLo">Fault below (V at A0)</label><input id="inFaultLo" type="number" step="0.001">
+        <label for="inFaultHi">Fault above (V at A0)</label><input id="inFaultHi" type="number" step="0.001">
+      </div>
+      <div class="btnrow"><button id="btnApplyFault">Apply fault check</button></div>
+      <div class="hint">A fault puts every fitted pump at 100 %. Keep it off with the bench pot.</div>
+
+      <h3>Fitted pumps</h3>
+      <div class="btnrow" style="align-items:center">
+        <label><input type="checkbox" id="fit1"> 1</label>
+        <label><input type="checkbox" id="fit2"> 2</label>
+        <label><input type="checkbox" id="fit3"> 3</label>
+        <button id="btnApplyFit">Apply</button>
+      </div>
+
+      <h3>Store</h3>
+      <div class="btnrow">
+        <button id="btnSave" class="primary">Save to ESP32</button>
+        <button id="btnRead">Read from ESP32</button>
+        <button id="btnDefaults">Defaults</button>
+      </div>
+      </div>
+</aside>
+
+<script>
+"use strict";
+// ============================================================================
+//  Fuel pump controller PC HMI. Talks to the ESP32 over USB (Web Serial, 115200 baud).
+//  The ESP32 sends "D,..." data lines 10x per second after "hmi on", and "S,..." settings lines.
+// ============================================================================
+
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+// ---------- state ----------
+let connected = false;
+let demoTimer = null;
+let lastDataAt = 0;
+let paused = false;
+let settingsSeen = false;
+const samples = [];                 // {t, p, tgt, duty, o1, o2, o3}
+const MAX_SAMPLES = 1300;           // 130 s at 10 per second
+
+// ---------- log ----------
+// No message box: ESP32 text goes to the browser console (F12). Errors show for 6 s next to the title.
+let noticeTimer = null;
+function log(text, cls) {
+  console.log(text);
+  if (cls !== "err") return;
+  const el = $("notice");
+  el.textContent = text;
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => { el.textContent = ""; }, 6000);
+}
+
+// ---------- connection: USB (Web Serial, on the PC) or Bluetooth (Web Bluetooth, on the phone) ----------
+// Bluetooth uses the Nordic UART Service the firmware advertises as "FuelPump".
+const NUS_SERVICE = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
+const NUS_RX      = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";   // we write commands here
+const NUS_TX      = "6e400003-b5a3-f393-e0a9-e50e24dcca9e";   // the ESP32 sends its lines here
+let link = null;          // { kind: "usb" | "ble", write(text), close() }
+let rxBuffer = "";
+
+// Text arrives in pieces (USB chunks, 20-byte Bluetooth packets): cut it into lines
+function feed(text) {
+  rxBuffer += text;
+  let nl;
+  while ((nl = rxBuffer.indexOf("\n")) >= 0) {
+    const line = rxBuffer.slice(0, nl).replace(/\r$/, "");
+    rxBuffer = rxBuffer.slice(nl + 1);
+    handleLine(line);
+  }
+  if (rxBuffer.length > 4000) rxBuffer = "";
+}
+
+function updateConnButtons() {
+  const hasUsb = !!navigator.serial, hasBle = !!navigator.bluetooth;
+  $("btnUsb").style.display = !connected && hasUsb ? "" : "none";
+  $("btnBle").style.display = !connected && hasBle ? "" : "none";
+  $("btnDisconnect").style.display = connected ? "" : "none";
+}
+
+function onConnected(kind) {
+  stopDemo();
+  connected = true;
+  rxBuffer = "";
+  settingsSeen = false;
+  lastDataAt = 0;
+  updateConnButtons();
+  $("connState").textContent = (kind === "ble" ? "Bluetooth" : "USB") + " - waiting for data";
+  $("connState").className = "";
+  send("hmi on");
+}
+
+function onDisconnected(message) {
+  if (!connected) return;
+  connected = false;
+  link = null;
+  updateConnButtons();
+  $("connState").textContent = "Not connected";
+  $("connState").className = "muted";
+  if (message) log(message, "err");
+}
+
+async function connectUsb() {
+  let port;
+  try {
+    port = await navigator.serial.requestPort();
+    await port.open({ baudRate: 115200 });
+  } catch (e) {
+    if (e.name !== "NotFoundError") log("Could not open port: " + e.message + " (close the Arduino Serial Monitor first)", "err");
+    return;
+  }
+  const encoder = new TextEncoderStream();
+  encoder.readable.pipeTo(port.writable).catch(() => {});
+  const writer = encoder.writable.getWriter();
+  const decoder = new TextDecoderStream();
+  port.readable.pipeTo(decoder.writable).catch(() => {});
+  const reader = decoder.readable.getReader();
+  link = {
+    kind: "usb",
+    write: text => writer.write(text),
+    close: async () => {
+      try { await reader.cancel(); } catch (_) {}
+      try { await writer.close(); } catch (_) {}
+      try { await port.close(); } catch (_) {}
+    }
+  };
+  onConnected("usb");
+  log("USB port open. The ESP32 may restart when the port opens.");
+  (async () => {
+    try {
+      while (connected && link && link.kind === "usb") {
+        const { value, done } = await reader.read();
+        if (done) break;
+        feed(value);
+      }
+    } catch (e) { onDisconnected("USB connection lost: " + e.message); }
+    onDisconnected();
+  })();
+}
+
+async function connectBle() {
+  try {
+    const device = await navigator.bluetooth.requestDevice({
+      filters: [{ services: [NUS_SERVICE] }, { namePrefix: "FuelPump" }],
+      optionalServices: [NUS_SERVICE]
+    });
+    $("connState").textContent = "Bluetooth - connecting to " + (device.name || "ESP32") + "...";
+    device.addEventListener("gattserverdisconnected", () => onDisconnected("Bluetooth connection lost"));
+    const server  = await device.gatt.connect();
+    const service = await server.getPrimaryService(NUS_SERVICE);
+    const rx = await service.getCharacteristic(NUS_RX);
+    const tx = await service.getCharacteristic(NUS_TX);
+    const decoder = new TextDecoder();
+    tx.addEventListener("characteristicvaluechanged", e => feed(decoder.decode(e.target.value, { stream: true })));
+    await tx.startNotifications();
+    const encoder = new TextEncoder();
+    let queue = Promise.resolve();            // Bluetooth writes go one at a time, 20 bytes each
+    link = {
+      kind: "ble",
+      write: text => (queue = queue.then(async () => {
+        const bytes = encoder.encode(text);
+        for (let i = 0; i < bytes.length; i += 20) {
+          const part = bytes.slice(i, i + 20);
+          if (rx.writeValueWithoutResponse) await rx.writeValueWithoutResponse(part);
+          else await rx.writeValue(part);
+        }
+      }).catch(e => log("Bluetooth send failed: " + e.message, "err"))),
+      close: async () => { try { device.gatt.disconnect(); } catch (_) {} }
+    };
+    onConnected("ble");
+  } catch (e) {
+    if (e.name !== "NotFoundError") log("Bluetooth: " + e.message, "err");   // NotFoundError = picker cancelled
+    if (!connected) { $("connState").textContent = "Not connected"; $("connState").className = "muted"; }
+  }
+}
+
+async function disconnect() {
+  if (!link) return;
+  const l = link;
+  try { await send("hmi off"); } catch (_) {}
+  connected = false;
+  link = null;
+  await l.close();
+  connected = true;          // let onDisconnected run its tidy-up once
+  onDisconnected();
+}
+
+async function send(cmd) {
+  if (demoTimer) { log(">> " + cmd + "   (demo - not sent)", "sent"); demoCommand(cmd); return; }
+  if (!link) { log("Not connected - " + cmd + " not sent", "err"); return; }
+  await link.write(cmd + "\n");
+  if (cmd !== "hmi on" && cmd !== "get") log(">> " + cmd, "sent");
+}
+
+// ---------- incoming lines ----------
+function handleLine(line) {
+  if (line.startsWith("D,")) { handleData(line.split(",")); return; }
+  if (line.startsWith("S,")) { handleSettings(line.split(",")); return; }
+  if (!line.trim()) return;
+  log(line);
+  // ESP32 restarted (banner) -> ask for HMI data again
+  if (/Fuel pump controller v/i.test(line) && connected) setTimeout(() => send("hmi on"), 300);
+}
+
+function handleData(f) {
+  if (f.length < 23) return;
+  const n = i => parseFloat(f[i]);
+  const d = {
+    ms: n(1), mode: +f[2], gate: +f[3], p: n(4), tgt: n(5), a0: n(6), sensorOk: +f[7], low: +f[8],
+    duty: n(9), driving: +f[10], j538Ok: +f[11], ff: n(12), P: n(13), I: n(14), PI: n(15),
+    demand: n(16), pumpsOn: +f[17], o: [n(18), n(19), n(20)], fit: +f[21], gateMode: +f[22]
+  };
+  lastDataAt = performance.now();
+  updateLive(d);
+  if (!paused) {
+    samples.push({ t: performance.now() / 1000, p: d.p, tgt: d.tgt, duty: d.duty, o1: d.o[0], o2: d.o[1], o3: d.o[2] });
+    if (samples.length > MAX_SAMPLES) samples.shift();
+  }
+}
+
+function handleSettings(f) {
+  if (f.length < 13) return;
+  settingsSeen = true;
+  // a field you have typed in but not applied yet keeps your value (amber border)
+  const set = (id, v) => { const el = $(id); if (document.activeElement !== el && !el.classList.contains("dirty")) el.value = v; };
+  set("inKp", f[1]); set("inKi", f[2]); set("inLeak", f[3]); set("inTarget", f[4]);
+  set("inVLow", f[5]); set("inBarLow", f[6]); set("inVHigh", f[7]); set("inBarHigh", f[8]);
+  $("inFault").checked = f[9] === "1";
+  set("inFaultLo", f[10]); set("inFaultHi", f[11]);
+  const fit = +f[12];
+  $("fit1").checked = !!(fit & 1); $("fit2").checked = !!(fit & 2); $("fit3").checked = !!(fit & 4);
+}
+
+// ---------- live values ----------
+const fmt = (v, d) => (isFinite(v) ? v.toFixed(d) : "--");
+
+function updateLive(d) {
+  $("connState").textContent = demoTimer ? "DEMO - simulated data" : (link && link.kind === "ble" ? "Bluetooth connected" : "USB connected");
+  $("connState").className = "";
+  $("vPressure").textContent = fmt(d.p, 2);
+  $("vDuty").textContent = fmt(d.duty, 0);
+  if (document.activeElement !== $("selGate")) $("selGate").value = ["auto", "open", "closed"][d.gateMode] || "auto";
+  $("vMode").textContent = d.mode === 1 ? "DRAG" : "STREET";
+  $("btnStreet").classList.toggle("active", d.mode === 0);
+  $("btnDrag").classList.toggle("active", d.mode === 1);
+  for (let i = 0; i < 3; i++) {
+    const fitted = !!(d.fit & (1 << i));
+    $("vO" + (i + 1)).textContent = fitted ? fmt(d.o[i], 0) : "--";
+    $("sO" + (i + 1)).textContent = fitted ? "" : "Not fitted";
+  }
+  // alarms: colour + text label, never colour alone
+  const a = [];
+  if (!d.gate) a.push(["critical", "GATE CLOSED - pumps off"]);
+  if (!d.sensorOk) a.push(["critical", "SENSOR FAULT - all pumps 100 %"]);
+  if (!d.j538Ok) a.push(["critical", "NO J538 READING"]);
+  if (d.low) a.push(["warning", "LOW PRESSURE"]);
+  if (d.gateMode === 1) a.push(["warning", "GATE FORCED OPEN (bench)"]);
+  if (!a.length) a.push(["ok", "All OK"]);
+  $("alarms").innerHTML = a.map(([c, t]) => `<span class="alarm ${c}">${t}</span>`).join("");
+}
+
+setInterval(() => {   // stale data watchdog
+  if ((connected || demoTimer) && lastDataAt && performance.now() - lastDataAt > 1500) {
+    $("alarms").innerHTML = `<span class="alarm critical">NO DATA FROM ESP32</span>`;
+    $("connState").textContent = connected ? "Connected - no data" : $("connState").textContent;
+    if (connected && performance.now() - lastDataAt > 3000) { send("hmi on"); lastDataAt = performance.now(); }
+  }
+  if (connected && !settingsSeen && lastDataAt) send("get");
+}, 1000);
+
+// ---------- charts ----------
+const charts = [
+  { canvas: $("cPressure"), tip: $("tipPressure"), yMin: 0, yMax: () => Math.max(10, ...samples.map(s => s.p)),
+    unit: "bar", dec: 2,
+    series: [
+      { key: "tgt", name: "Target", color: () => css("--muted"), dash: [6, 5] },
+      { key: "p",   name: "Pressure", color: () => css("--s-pressure") },
+    ] },
+  { canvas: $("cOutputs"), tip: $("tipOutputs"), yMin: 0, yMax: () => 100, unit: "%", dec: 0,
+    series: [
+      { key: "duty", name: "J538 duty", color: () => css("--s-j538"), dash: [6, 4] },
+      { key: "o1", name: "Pump 1", color: () => css("--s-pump1") },
+      { key: "o2", name: "Pump 2", color: () => css("--s-pump2") },
+      { key: "o3", name: "Pump 3", color: () => css("--s-pump3") },
+    ] },
+];
+let hover = null;   // {x} in CSS px, shared by both charts
+
+function drawChart(c) {
+  const cv = c.canvas, dpr = window.devicePixelRatio || 1;
+  const W = cv.clientWidth, H = cv.clientHeight;
+  if (cv.width !== W * dpr || cv.height !== H * dpr) { cv.width = W * dpr; cv.height = H * dpr; }
+  const g = cv.getContext("2d");
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, W, H);
+  const L = 44, R = 10, T = 8, B = 22, pw = W - L - R, ph = H - T - B;
+  const win = +$("selWindow").value;
+  const tEnd = samples.length ? samples[samples.length - 1].t : performance.now() / 1000;
+  const tStart = tEnd - win;
+  const yMax = c.yMax(), yMin = c.yMin;
+  const X = t => L + (t - tStart) / win * pw;
+  const Y = v => T + ph - (Math.min(Math.max(v, yMin), yMax) - yMin) / (yMax - yMin) * ph;
+
+  // grid + axes (recessive)
+  g.strokeStyle = css("--grid"); g.lineWidth = 1; g.fillStyle = css("--muted");
+  g.font = "11px Segoe UI, Arial"; g.textAlign = "right"; g.textBaseline = "middle";
+  const steps = 5;
+  for (let i = 0; i <= steps; i++) {
+    const v = yMin + (yMax - yMin) * i / steps, y = Y(v);
+    g.beginPath(); g.moveTo(L, Math.round(y) + .5); g.lineTo(W - R, Math.round(y) + .5); g.stroke();
+    g.fillText(v.toFixed(c.unit === "bar" ? 0 : 0), L - 6, y);
+  }
+  g.textAlign = "center"; g.textBaseline = "top";
+  for (let s = 0; s <= win; s += win / 6) g.fillText("-" + Math.round(win - s) + " s", X(tStart + s), H - B + 6);
+
+  // series: 2 px lines
+  const vis = samples.filter(s => s.t >= tStart);
+  for (const sr of c.series) {
+    g.strokeStyle = sr.color(); g.lineWidth = 2; g.lineJoin = "round"; g.setLineDash(sr.dash || []);
+    g.beginPath();
+    vis.forEach((s, i) => { const x = X(s.t), y = Y(s[sr.key]); i ? g.lineTo(x, y) : g.moveTo(x, y); });
+    g.stroke();
+  }
+  g.setLineDash([]);
+
+  // crosshair + tooltip
+  c.tip.style.display = "none";
+  if (hover && vis.length && hover.x >= L && hover.x <= W - R) {
+    const t = tStart + (hover.x - L) / pw * win;
+    let best = vis[0];
+    for (const s of vis) if (Math.abs(s.t - t) < Math.abs(best.t - t)) best = s;
+    const x = X(best.t);
+    g.strokeStyle = "#555"; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(Math.round(x) + .5, T); g.lineTo(Math.round(x) + .5, T + ph); g.stroke();
+    for (const sr of c.series) {
+      g.fillStyle = sr.color(); g.strokeStyle = css("--bg"); g.lineWidth = 2;
+      g.beginPath(); g.arc(x, Y(best[sr.key]), 4, 0, Math.PI * 2); g.fill(); g.stroke();
+    }
+    c.tip.innerHTML = `<div class="muted">-${(tEnd - best.t).toFixed(1)} s</div>` + c.series.slice().reverse().map(sr =>
+      `<div><span class="swatch" style="background:${sr.color()}"></span>${sr.name}: <b>${best[sr.key].toFixed(c.dec)}</b> ${c.unit}</div>`).join("");
+    c.tip.style.display = "block";
+    const tipW = c.tip.offsetWidth;
+    c.tip.style.left = (x + 14 + tipW > W ? x - 14 - tipW : x + 14) + "px";
+    c.tip.style.top = (cv.offsetTop + 10) + "px";
+  }
+}
+
+// charts take whatever height is left on the screen, so nothing needs scrolling
+function fitCharts() {
+  const c1 = $("cPressure"), c2 = $("cOutputs");
+  if (innerWidth <= 700) { c1.style.height = c2.style.height = "150px"; return; }   // phone: page scrolls
+  c1.style.height = c2.style.height = "100px";
+  const bottom = c2.closest(".panel").getBoundingClientRect().bottom + scrollY;
+  const spare = innerHeight - bottom - 22;
+  const h = Math.max(80, Math.min(320, 100 + Math.floor(spare / 2)));
+  c1.style.height = c2.style.height = h + "px";
+}
+addEventListener("resize", fitCharts);
+setTimeout(fitCharts, 0);
+
+function drawAll() { charts.forEach(drawChart); requestAnimationFrame(drawAll); }
+charts.forEach(c => {
+  const at = e => { const r = c.canvas.getBoundingClientRect(); hover = { x: e.clientX - r.left }; };
+  c.canvas.addEventListener("pointermove", at);
+  c.canvas.addEventListener("pointerdown", at);                       // tap on the phone
+  c.canvas.addEventListener("pointerleave", () => { hover = null; });
+  c.canvas.addEventListener("pointerup", e => { if (e.pointerType !== "mouse") setTimeout(() => { hover = null; }, 2500); });
+});
+requestAnimationFrame(drawAll);
+
+// ---------- buttons ----------
+$("btnUsb").onclick = connectUsb;
+$("btnBle").onclick = connectBle;
+$("btnDisconnect").onclick = disconnect;
+$("btnStreet").onclick = () => send("mode street");
+$("btnDrag").onclick = () => send("mode drag");
+$("selGate").onchange = e => send("gate " + e.target.value);
+$("btnPause").onclick = () => { paused = !paused; $("btnPause").textContent = paused ? "Resume" : "Pause"; };
+// typed-in values are marked "dirty" until applied, so incoming settings don't overwrite them
+document.querySelectorAll(".set input[type=number]").forEach(el => el.addEventListener("input", () => el.classList.add("dirty")));
+const clean = ids => ids.forEach(id => $(id).classList.remove("dirty"));
+
+$("btnApplyPi").onclick = async () => {
+  const ids = ["inTarget", "inKp", "inKi", "inLeak"];
+  const vals = ids.map(id => $(id).value);
+  clean(ids);
+  const cmds = ["target", "kp", "ki", "leak"];
+  for (let i = 0; i < 4; i++) if (vals[i] !== "") await send(cmds[i] + " " + vals[i]);
+};
+$("btnApplyScale").onclick = () => {
+  const v = ["inVLow", "inBarLow", "inVHigh", "inBarHigh"].map(id => $(id).value);
+  if (v.some(x => x === "")) { log("Fill in all four range values first", "err"); return; }
+  if (+v[2] <= +v[0] || +v[3] <= +v[1]) { log("High point must be above the low point", "err"); return; }
+  clean(["inVLow", "inBarLow", "inVHigh", "inBarHigh"]);
+  send("scale " + v.join(" "));
+};
+const preset = vals => ["inVLow", "inBarLow", "inVHigh", "inBarHigh"].forEach((id, i) => { $(id).value = vals[i]; $(id).classList.add("dirty"); });
+$("btnPresetPot").onclick = () => preset([0, 0, 3.3, 10]);
+$("btnPresetBosch").onclick = () => preset([0.344, 0, 3.094, 10]);
+$("btnApplyFault").onclick = async () => {
+  const lo = $("inFaultLo").value, hi = $("inFaultHi").value;
+  clean(["inFaultLo", "inFaultHi"]);
+  if (lo !== "" && hi !== "") await send("faultlimits " + lo + " " + hi);
+  await send($("inFault").checked ? "fault on" : "fault off");
+};
+$("btnApplyFit").onclick = () => send("fit " + ["fit1", "fit2", "fit3"].map(id => $(id).checked ? "1" : "0").join(""));
+$("btnSave").onclick = () => send("save");
+$("btnRead").onclick = () => { clean([...document.querySelectorAll(".set input")].map(e => e.id)); send("get"); log("Settings read from ESP32"); };
+$("btnDefaults").onclick = () => { if (confirm("Put all settings back to the defaults in the code? (Not saved until you press Save.)")) send("defaults"); };
+
+// ---------- settings drawer (slides in from the right) ----------
+function setDrawer(open) {
+  $("drawer").classList.toggle("open", open);
+  $("backdrop").classList.toggle("open", open);
+  $("btnSettings").setAttribute("aria-expanded", open);
+  $("btnSettings").classList.toggle("active", open);
+}
+$("btnSettings").onclick = () => setDrawer(!$("drawer").classList.contains("open"));
+$("btnCloseDrawer").onclick = () => setDrawer(false);
+$("backdrop").onclick = () => setDrawer(false);
+addEventListener("keydown", e => { if (e.key === "Escape") setDrawer(false); });
+
+if (!navigator.serial && !navigator.bluetooth) $("unsupported").style.display = "block";
+updateConnButtons();
+
+// ---------- demo mode (simulated ESP32, for a look without hardware) ----------
+const demo = { t: 0, mode: 0, o: [0, 0, 0], I: 0, p: 0, gateMode: 0, openedAt: -1,
+  s: { kp: 1, ki: 1, leak: 0.05, target: 3, vLow: 0, barLow: 0, vHigh: 3.3, barHigh: 10, fault: 0, fLo: 0.172, fHi: 3.266, fit: 7 } };
+function demoSettingsLine() {
+  const s = demo.s;
+  return ["S", s.kp, s.ki, s.leak, s.target, s.vLow, s.barLow, s.vHigh, s.barHigh, s.fault, s.fLo, s.fHi, s.fit].join(",");
+}
+function demoCommand(cmd) {
+  const [w, ...a] = cmd.split(" "), s = demo.s;
+  if (cmd === "mode street") demo.mode = 0;
+  else if (cmd === "mode drag") demo.mode = 1;
+  else if (w === "kp") s.kp = +a[0]; else if (w === "ki") s.ki = +a[0];
+  else if (w === "leak") s.leak = +a[0]; else if (w === "target") s.target = +a[0];
+  else if (w === "scale") [s.vLow, s.barLow, s.vHigh, s.barHigh] = a.map(Number);
+  else if (cmd === "fault on") s.fault = 1; else if (cmd === "fault off") s.fault = 0;
+  else if (w === "faultlimits") [s.fLo, s.fHi] = a.map(Number);
+  else if (w === "fit") s.fit = (a[0][0] === "1" ? 1 : 0) | (a[0][1] === "1" ? 2 : 0) | (a[0][2] === "1" ? 4 : 0);
+  else if (w === "gate") demo.gateMode = { auto: 0, open: 1, closed: 2 }[a[0]];
+  handleSettings(demoSettingsLine().split(","));
+}
+function demoStep() {
+  const d = demo, s = d.s; d.t += 0.1;
+  const cyc = d.t % 40;
+  const duty = cyc < 8 ? 70 : cyc < 18 ? 40 : cyc < 26 ? 8 : cyc < 36 ? 70 : 100;     // idle, cruise, full, idle, off
+  const engine = duty >= 97 ? 0 : (70 - Math.min(duty, 70)) / 70 * 2.2 + 0.3;
+  const gate = d.gateMode === 1 || (d.gateMode === 0 && duty < 97);
+  const ff = 0.4 + Math.max(0, Math.min(1, (duty - 70) / -70)) * 2.1;
+  if (gate && d.openedAt < 0) d.openedAt = d.t; if (!gate) d.openedAt = -1;
+  const priming = gate && d.t - d.openedAt < 1.0;                                   // like PRIME_HOLD_MS
+  const err = s.target - d.p, e = priming || Math.abs(err) <= 0.05 ? 0 : err;
+  if (priming) d.I = 0;
+  d.I = Math.max(0, Math.min(3 - ff, d.I + (e > 0 ? s.ki * e * 0.1 : e < 0 ? s.ki * e * 0.1 : -s.leak * 0.1)));
+  const P = s.kp * e, PI = Math.max(0, P + d.I), demand = gate ? Math.min(3, ff + PI) : 0;
+  let on = 1; while (on < 3 && demand - (on - 1) >= 0.85) on++;
+  const want = [0, 0, 0];
+  if (gate) for (let k = 0; k < on; k++) want[k] = k < on - 1 ? 100 : Math.max(30, Math.min(100, (demand - (on - 1)) * 100));
+  if (gate && d.mode === 1) want.fill(100);
+  for (let i = 0; i < 3; i++) {
+    if (!(s.fit & (1 << i))) want[i] = 0;
+    d.o[i] = !gate ? 0 : want[i] > d.o[i] ? Math.min(want[i], d.o[i] + 2.5) : Math.max(want[i], d.o[i] - 2.5);
+  }
+  const cap = d.o.reduce((a, o) => a + (o > 15 ? (o - 15) / 85 : 0), 0);
+  const pss = cap <= 0 ? 0 : cap >= engine ? 3.0 + Math.random() * 0.02 : Math.max(0, 3 - 3 * (engine - cap));
+  d.p += (pss - d.p) * 0.3;
+  const low = gate && s.target - d.p > 0.3 ? 1 : 0;
+  const a0 = s.vLow + (d.p - s.barLow) / (s.barHigh - s.barLow) * (s.vHigh - s.vLow);
+  handleLine(["D", Math.round(d.t * 1000), d.mode, gate ? 1 : 0, d.p.toFixed(3), s.target, a0.toFixed(3), 1, low,
+    duty.toFixed(1), duty < 97 ? 1 : 0, 1, ff.toFixed(3), P.toFixed(3), d.I.toFixed(3), PI.toFixed(3), demand.toFixed(3),
+    on, d.o[0].toFixed(1), d.o[1].toFixed(1), d.o[2].toFixed(1), s.fit, d.gateMode].join(","));
+}
+function startDemo() {
+  if (connected) return;
+  log("Demo mode: simulated data, nothing is sent to an ESP32. Press Demo again to stop.");
+  handleSettings(demoSettingsLine().split(","));
+  demoTimer = setInterval(demoStep, 100);
+  $("btnDemo").classList.add("active");
+}
+function stopDemo() {
+  if (!demoTimer) return;
+  clearInterval(demoTimer); demoTimer = null;
+  $("btnDemo").classList.remove("active");
+  $("connState").textContent = "Not connected"; $("connState").className = "muted";
+}
+$("btnDemo").onclick = () => demoTimer ? stopDemo() : startDemo();
+if (location.hash === "#demo") startDemo();
+</script>
+</body>
+</html>
