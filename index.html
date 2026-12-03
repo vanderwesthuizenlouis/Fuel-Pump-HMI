@@ -6,28 +6,30 @@
 <meta name="apple-mobile-web-app-title" content="Fuel Pro">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;1,700&family=Barlow:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,500;0,600;0,700;1,800&display=swap" rel="stylesheet">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#0b0d0e">
 <style>
   :root {
     color-scheme: dark;
-    --bg:        #000000;
-    --panel:     #0b0b0b;
-    --border:    #262626;
-    --green:     #00e676;   /* headings */
-    --red:       #ff3b30;   /* brand, drag */
-    --race: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;   /* racy display font */
-    --text:      #ffffff;   /* values and info */
-    --muted:     #9c9c9c;   /* units, captions */
-    --grid:      #1f1f1f;
-    --critical:  #ff5252;
-    --warning:   #ffb300;
-    --ok:        #00e676;
-    /* series (validated on #000: CVD and normal-vision separation pass) */
-    --s-pressure:#338ced;
+    --bg:        #0b0d0e;   /* page */
+    --panel:     #15181a;   /* cards */
+    --panel-2:   #1c2023;   /* chips, inputs, tracks */
+    --border:    #262b2e;
+    --green:     #22c55e;   /* accent, headings */
+    --green-dim: rgba(34,197,94,.14);
+    --red:       #ef4444;   /* drag */
+    --race: "Barlow", "Segoe UI", Roboto, Arial, sans-serif;
+    --text:      #f4f6f5;   /* values and info */
+    --muted:     #8b9491;   /* units, captions */
+    --grid:      #22272a;
+    --critical:  #ef4444;
+    --warning:   #f59e0b;
+    --ok:        #22c55e;
+    /* series */
+    --s-pressure:#22c55e;
     --s-j538:    #338ced;
     --s-pump1:   #e76624;
     --s-pump2:   #00a888;
@@ -35,50 +37,57 @@
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text);
-         font: 15px/1.35 "Barlow", "Segoe UI", Roboto, Arial, sans-serif; }
-  h1, h2, h3 { color: var(--green); margin: 0; font-family: var(--race); font-weight: 600; }
-  h1 { font-size: 30px; font-style: italic; font-weight: 700; letter-spacing: .04em; color: var(--text); line-height: 1; }
+         font: 15px/1.35 "Barlow", "Segoe UI", Roboto, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+  h1, h2, h3 { color: var(--green); margin: 0; font-family: var(--race); font-weight: 500; }
+  h1 { font-size: 30px; font-style: italic; font-weight: 800; letter-spacing: .06em; line-height: 1; }
   h1, h1 span { color: var(--green); }
-  h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .14em; margin-bottom: 4px; }
-  h3 { font-size: 14px; text-transform: uppercase; letter-spacing: .12em; margin: 16px 0 6px; }
+  h2 { font-size: 15px; letter-spacing: .01em; margin-bottom: 4px; }
+  h3 { font-size: 14px; letter-spacing: .01em; margin: 16px 0 6px; }
   .muted { color: var(--muted); }
-  .unit  { color: var(--muted); font-size: .6em; margin-left: 4px; }
+  .unit  { color: var(--muted); font-size: .42em; margin-left: 4px; font-weight: 500; }
 
   header { display: flex; align-items: center; gap: 16px; padding: 8px 18px;
-           border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+           border-bottom: 1px solid var(--border); flex-wrap: wrap; background: var(--bg); }
   header .spacer { flex: 1; }
-  #connState { font-family: var(--race); font-weight: 600; text-transform: uppercase; letter-spacing: .08em; }
-  button { background: #141414; color: var(--text); border: 1px solid #3a3a3a; border-radius: 2px;
-           padding: 7px 16px; cursor: pointer;
-           font: 600 15px var(--race); text-transform: uppercase; letter-spacing: .1em; }
+  #connState { font-family: var(--race); font-weight: 500; font-size: 14px; }
+  #connState::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px;
+                       vertical-align: -1px; background: var(--green); box-shadow: 0 0 8px rgba(34,197,94,.7); }
+  #connState.muted::before { background: #4a5154; box-shadow: none; }
+  button { background: transparent; color: var(--text); border: 1px solid #353b3e; border-radius: 999px;
+           padding: 7px 16px; cursor: pointer; font: 500 15px var(--race); letter-spacing: .02em;
+           transition: border-color .15s, background .15s, color .15s; }
   button:hover { border-color: var(--green); }
-  button.primary { border-color: var(--green); color: var(--green); }
-  button.active  { background: var(--green); color: #000; border-color: var(--green); }
-  #btnDrag.active { background: var(--red); border-color: var(--red); color: #000; }
+  button.primary { border-color: var(--green); color: var(--text); }
+  button.active  { background: var(--green-dim); color: var(--green); border-color: var(--green); }
+  #btnDrag.active { background: rgba(239,68,68,.16); border-color: var(--red); color: var(--red); }
   button:disabled { opacity: .4; cursor: default; }
   input[type=number], input[type=text], select {
-    background: #111; color: var(--text); border: 1px solid #3a3a3a; border-radius: 2px;
-    padding: 5px 7px; font: inherit; width: 90px; }
+    background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 8px;
+    padding: 5px 7px; font: inherit; width: 90px; font-variant-numeric: tabular-nums; }
   input:focus, select:focus { outline: none; border-color: var(--green); }
   input.dirty { border-color: var(--warning); }
 
   #alarms { display: flex; gap: 8px; padding: 6px 18px; min-height: 36px; flex-wrap: wrap;
             border-bottom: 1px solid var(--border); align-items: center; }
-  .alarm { padding: 3px 12px; border-radius: 2px; font: 600 15px var(--race); text-transform: uppercase; letter-spacing: .1em; color: #000; }
-  .alarm.critical { background: var(--critical); }
-  .alarm.warning  { background: var(--warning); }
-  .alarm.ok       { background: transparent; color: var(--ok); border: 1px solid var(--ok); }
+  .alarm { padding: 3px 12px; border-radius: 999px; font: 500 14px var(--race); letter-spacing: .02em;
+           color: var(--text); background: var(--panel-2); border: 1px solid var(--border); }
+  .alarm::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; vertical-align: 1px; background: var(--muted); }
+  .alarm.critical { border-color: rgba(239,68,68,.55); background: rgba(239,68,68,.12); }
+  .alarm.critical::before { background: var(--critical); }
+  .alarm.warning  { border-color: rgba(245,158,11,.5); background: rgba(245,158,11,.10); }
+  .alarm.warning::before { background: var(--warning); }
+  .alarm.ok::before { background: var(--ok); }
 
   main { padding: 12px 18px; }
-  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 2px; padding: 10px 14px; }
-  .big { font: 600 60px/1 var(--race); font-variant-numeric: tabular-nums; }
-  .unit { font-family: var(--race); text-transform: uppercase; letter-spacing: .06em; }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; }
+  .big { font: 600 60px/1 var(--race); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+  .unit { font-family: var(--race); }
 
-  /* pump load light strip (race-dash shift lights): total pump output across the fitted pumps */
+  /* pump load light strip: total pump output across the fitted pumps */
   #loadBar { display: flex; align-items: center; gap: 12px; padding: 8px 18px; border-bottom: 1px solid var(--border); }
-  #loadBar .lbl { font: 600 13px var(--race); letter-spacing: .14em; color: var(--muted); white-space: nowrap; }
+  #loadBar .lbl { font: 500 13px var(--race); letter-spacing: .02em; color: var(--muted); white-space: nowrap; }
   #loadStrip { flex: 1; display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; }
-  #loadStrip i { height: 10px; background: #1c1c1c; border-radius: 1px; }
+  #loadStrip i { height: 10px; background: var(--panel-2); border-radius: 3px; }
   #loadStrip i.g { background: var(--green); } #loadStrip i.a { background: var(--warning); } #loadStrip i.r { background: var(--red); }
   #loadPct { font: 600 18px var(--race); width: 48px; text-align: right; font-variant-numeric: tabular-nums; }
   .rows { display: grid; grid-template-columns: auto 1fr; gap: 3px 14px; font-variant-numeric: tabular-nums; }
@@ -86,44 +95,57 @@
   .rows span:nth-child(even) { text-align: right; }
 
   .pumps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 4px; }
-  .pump { font: 600 15px var(--race); text-transform: uppercase; letter-spacing: .1em; }
-  .pump .pct { font: 600 44px/1.05 var(--race); letter-spacing: 0; font-variant-numeric: tabular-nums; }
+  .pump { font: 500 15px var(--race); }
+  .pump .pct { font: 600 44px/1.05 var(--race); letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
   .pump .state { font-size: 13px; }
-  .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 1px; margin-right: 6px; vertical-align: middle; }
+  .est { display: grid; grid-template-columns: repeat(2, auto); justify-content: start; gap: 0 18px; margin-top: 4px;
+         font-family: var(--race); font-variant-numeric: tabular-nums; }
+  .est small { display: block; color: var(--muted); font-size: 12px; font-weight: 500; }
+  .est b { font-size: 16px; font-weight: 600; color: var(--text); }
+  .pressRow { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .setpt { color: var(--text); font: 500 16px var(--race); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .setpt b { font-size: 1.5em; font-weight: 600; margin: 0 2px 0 6px; }
+  .pumpsHead { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  #vTotals { font: 500 14px var(--race); color: var(--muted); font-variant-numeric: tabular-nums; }
+  #vTotals b { color: var(--text); font-weight: 600; }
+  .pump .swatch.on  { background: var(--green); box-shadow: 0 0 6px rgba(34,197,94,.8); }
+  .pump .swatch.off { background: var(--red); }
+  .pump .swatch.nf  { background: #4a5154; }
+  .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
 
   .chartWrap { position: relative; margin-top: 6px; }
   .chartHead { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 4px; }
-  .legend { display: flex; gap: 14px; font: 500 14px var(--race); text-transform: uppercase; letter-spacing: .08em; color: var(--text); flex-wrap: wrap; }
+  .legend { display: flex; gap: 14px; font: 500 13px var(--race); color: var(--muted); flex-wrap: wrap; }
   .legend .dash { display: inline-block; width: 14px; border-top: 2px dashed var(--muted); margin-right: 6px; vertical-align: middle; }
   canvas { display: block; width: 100%; height: 150px; }
-  .tip { position: absolute; pointer-events: none; background: #111; border: 1px solid #3a3a3a; border-radius: 2px;
-         padding: 6px 9px; font-size: 12px; display: none; white-space: nowrap; font-variant-numeric: tabular-nums; z-index: 5; }
+  .tip { position: absolute; pointer-events: none; background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px;
+         padding: 6px 9px; font-size: 12px; display: none; white-space: nowrap; font-variant-numeric: tabular-nums; z-index: 5;
+         box-shadow: 0 6px 18px rgba(0,0,0,.5); }
 
   /* pages + bottom navigation bar */
   .page { display: none; }
   .page.active { display: block; }
   main { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
   #tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: grid; grid-template-columns: repeat(3, 1fr);
-            background: #000; border-top: 1px solid var(--border); padding-bottom: env(safe-area-inset-bottom); }
+            background: #0e1112; border-top: 1px solid var(--border); padding-bottom: env(safe-area-inset-bottom); }
   .tab { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 0 10px;
          background: transparent; color: var(--muted); border: 0; border-top: 3px solid transparent; border-radius: 0;
-         font: 600 14px var(--race); letter-spacing: .14em; }
-  .tab svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+         font: 500 14px var(--race); letter-spacing: .02em; }
+  .tab svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .tab:hover { color: var(--text); border-color: transparent; }
-  .tab.active, .tab.active:hover { color: var(--green); background: #0b0b0b; border-top-color: var(--green); }
+  .tab.active, .tab.active:hover { color: var(--green); background: var(--green-dim); border-top-color: var(--green); }
   /* Home: four boxes stacked, stretched to fill the screen down to the navigation bar */
   #pageHome.active { display: flex; flex-direction: column; gap: 12px; }
   .homeCard { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; }
-  .homeCard .big { font-size: clamp(40px, 8vh, 120px); }
-  .homeCard .pump .pct { font-size: clamp(30px, 6vh, 88px); }
-  .modeRow button { flex: 1; min-height: 46px; font-size: 17px; }
+  .homeCard .big { font-size: calc(clamp(40px, 8vh, 120px) * var(--fs, 1)); }
+  .homeCard .pump .pct { font-size: calc(clamp(30px, 6vh, 88px) * var(--fs, 1)); }
+  .modeRow button { flex: 1; min-height: 46px; font-size: 17px; font-weight: 600; letter-spacing: .06em; }
   .settingsGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 12px; align-items: start; }
   .settingsGrid h2 { margin-bottom: 8px; }
-  #blendValue { font: 600 26px var(--race); text-transform: uppercase; letter-spacing: .04em; }
-  .blendEnds { display: flex; justify-content: space-between; font: 600 14px var(--race); text-transform: uppercase;
-               letter-spacing: .1em; color: var(--muted); }
+  #blendValue { font: 600 26px var(--race); }
+  .blendEnds { display: flex; justify-content: space-between; font: 500 14px var(--race); color: var(--muted); }
   #inBlend { width: 100%; margin: 10px 0 4px; accent-color: var(--green); height: 28px; }
-  #inBlend.dirty { outline: 2px solid var(--warning); outline-offset: 2px; }
+  #inBlend.dirty { outline: 2px solid var(--warning); outline-offset: 2px; border-radius: 8px; }
   .set { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; align-items: center; }
   .set label { color: var(--muted); }
   .set input[type=number] { font: 600 17px var(--race); }
@@ -134,6 +156,12 @@
 
   /* ---------- phone ---------- */
   @media (max-width: 700px) {
+    .pumps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .est { grid-template-columns: 1fr; gap: 0; margin-top: 2px; }
+    .est > span { display: flex; align-items: baseline; gap: 3px; white-space: nowrap; }
+    .est > span b { margin-left: auto; }
+    .est small { display: inline; font-size: 11px; }
+    .est b { font-size: 13px; }
     body { font-size: 16px; }
     header { padding: 8px 12px; gap: 8px; }
     header h1 { font-size: 26px; width: 100%; }
@@ -195,7 +223,8 @@
 
     <div class="panel homeCard">
       <h2>Fuel pressure</h2>
-      <div class="big"><span id="vPressure">--</span><span class="unit">bar</span></div>
+      <div class="pressRow"><div class="big"><span id="vPressure">--</span><span class="unit">bar</span></div>
+        <div class="setpt">Setpoint <b id="vSetpoint">--</b> bar</div></div>
     </div>
 
     <div class="panel homeCard">
@@ -204,22 +233,22 @@
     </div>
 
     <div class="panel homeCard">
-      <h2>Pump outputs</h2>
+      <div class="pumpsHead"><h2>Pump outputs</h2><span id="vTotals" title="Estimated from the PWM output and the fuel pressure">Total <b id="vTotI">--</b> A &middot; <b id="vTotQ">--</b> L/h</span></div>
       <div class="pumps">
         <div class="pump">
-          <div><span class="swatch" style="background:var(--s-pump1)"></span>Pump 1</div>
+          <div><span class="swatch off" id="dO1" title="Off"></span>Pump 1</div>
           <div class="pct"><span id="vO1">--</span><span class="unit">%</span></div>
-          <div class="state muted" id="sO1"></div>
+          <div class="est"><span><small>Current</small><b id="iO1">--</b> <small style="display:inline">A</small></span><span><small>Flow</small><b id="qO1">--</b> <small style="display:inline">L/h</small></span></div>
         </div>
         <div class="pump">
-          <div><span class="swatch" style="background:var(--s-pump2)"></span>Pump 2</div>
+          <div><span class="swatch off" id="dO2" title="Off"></span>Pump 2</div>
           <div class="pct"><span id="vO2">--</span><span class="unit">%</span></div>
-          <div class="state muted" id="sO2"></div>
+          <div class="est"><span><small>Current</small><b id="iO2">--</b> <small style="display:inline">A</small></span><span><small>Flow</small><b id="qO2">--</b> <small style="display:inline">L/h</small></span></div>
         </div>
         <div class="pump">
-          <div><span class="swatch" style="background:var(--s-pump3)"></span>Pump 3</div>
+          <div><span class="swatch off" id="dO3" title="Off"></span>Pump 3</div>
           <div class="pct"><span id="vO3">--</span><span class="unit">%</span></div>
-          <div class="state muted" id="sO3"></div>
+          <div class="est"><span><small>Current</small><b id="iO3">--</b> <small style="display:inline">A</small></span><span><small>Flow</small><b id="qO3">--</b> <small style="display:inline">L/h</small></span></div>
         </div>
       </div>
     </div>
@@ -282,12 +311,15 @@
       <div class="panel">
       <h2>Pressure PI controller</h2>
       <div class="set">
-        <label for="inTarget">Target (bar)</label><input id="inTarget" type="number" step="0.1">
+        <label for="inTarget">Idle setpoint (bar)</label><input id="inTarget" type="number" step="0.1">
+        <label for="inTargetRun">Running setpoint (bar)</label><input id="inTargetRun" type="number" step="0.1">
+        <label for="inRunAbove">Running above fuel demand (%)</label><input id="inRunAbove" type="number" step="1" min="4" max="90">
         <label for="inKp">Kp (pumps / bar)</label><input id="inKp" type="number" step="0.1" min="0">
         <label for="inKi">Ki (pumps / bar / s)</label><input id="inKi" type="number" step="0.1" min="0">
         <label for="inLeak">Leak (per s)</label><input id="inLeak" type="number" step="0.01" min="0">
       </div>
       <div class="btnrow"><button id="btnApplyPi">Apply PI</button></div>
+      <div class="hint">Idle setpoint until the fuel demand (J538 drive) goes above the level, then the running setpoint. Back to idle 3 % below the level after 0.5 s. The setpoint moves 3 bar per second.</div>
       </div>
       <div class="panel">
       <h2>Pressure transmitter range</h2>
@@ -313,6 +345,19 @@
       </div>
       <div class="btnrow"><button id="btnApplyFault">Apply fault check</button></div>
       <div class="hint">A fault puts every fitted pump at 100 %. Keep it off with the bench pot.</div>
+      </div>
+      <div class="panel">
+      <h2>Pump estimate (current and flow)</h2>
+      <div class="set">
+        <label for="inQ0">Free flow at 100 %, 0 bar (L/h)</label><input id="inQ0" type="number" step="5" min="0">
+        <label for="inQr">Flow at 100 %, rated pressure (L/h)</label><input id="inQr" type="number" step="5" min="0">
+        <label for="inI0">Current at 100 %, 0 bar (A)</label><input id="inI0" type="number" step="0.1" min="0">
+        <label for="inIr">Current at 100 %, rated pressure (A)</label><input id="inIr" type="number" step="0.1" min="0">
+        <label for="inPr">Rated pressure (bar)</label><input id="inPr" type="number" step="0.01" min="0.1">
+        <label for="inD0">Flow starts at output (%)</label><input id="inD0" type="number" step="1" min="0" max="90">
+      </div>
+      <div class="btnrow"><button id="btnApplyEst">Apply</button><button id="btnEstDefaults">Walbro 525 defaults</button></div>
+      <div class="hint">Estimate only, worked out in this page from each pump's PWM output and the measured fuel pressure. Defaults are the Walbro 525 (F90000285) figures at 13.5 V: 470 L/h and 19 A at 40 psi (2.76 bar). Kept in this browser, not on the ESP32.</div>
       </div>
       <div class="panel">
       <h2>Fitted pumps</h2>
@@ -482,7 +527,8 @@ async function connectBle() {
         const bytes = encoder.encode(text);
         for (let i = 0; i < bytes.length; i += 20) {
           const part = bytes.slice(i, i + 20);
-          if (rx.writeValueWithoutResponse) await rx.writeValueWithoutResponse(part);
+          // acknowledged writes: the ESP32's command characteristic is a normal Write
+          if (rx.writeValueWithResponse) await rx.writeValueWithResponse(part);
           else await rx.writeValue(part);
         }
       }).catch(e => log("Bluetooth send failed: " + e.message, "err"))),
@@ -551,6 +597,7 @@ function handleSettings(f) {
   const fit = +f[12];
   $("fit1").checked = !!(fit & 1); $("fit2").checked = !!(fit & 2); $("fit3").checked = !!(fit & 4);
   if (f.length > 13) { set("inBlend", f[13]); showBlend(); }     // firmware v1.5 and later
+  if (f.length > 15) { set("inTargetRun", f[14]); set("inRunAbove", f[15]); }   // firmware v1.7 and later
 }
 
 // Control blend label: "40 % J538 / 60 % pressure"
@@ -580,15 +627,25 @@ function updateLive(d) {
   $("connState").textContent = demoTimer ? "DEMO - simulated data" : (link && link.kind === "ble" ? "Bluetooth connected" : "USB connected");
   $("connState").className = "";
   $("vPressure").textContent = fmt(d.p, 2);
+  $("vSetpoint").textContent = fmt(d.tgt, 1);
   $("vDuty").textContent = fmt(fuelDemand(d), 0);
   $("vMode").textContent = d.mode === 1 ? "DRAG" : "STREET";
   $("btnStreet").classList.toggle("active", d.mode === 0);
   $("btnDrag").classList.toggle("active", d.mode === 1);
+  let totI = 0, totQ = 0;
   for (let i = 0; i < 3; i++) {
     const fitted = !!(d.fit & (1 << i));
+    const e = pumpEstimate(fitted ? d.o[i] : 0, d.sensorOk ? d.p : d.tgt);
+    if (fitted) { totI += e.amps; totQ += e.lph; }
     $("vO" + (i + 1)).textContent = fitted ? fmt(d.o[i], 0) : "--";
-    $("sO" + (i + 1)).textContent = fitted ? "" : "Not fitted";
+    $("iO" + (i + 1)).textContent = fitted ? fmt(e.amps, 1) : "--";
+    $("qO" + (i + 1)).textContent = fitted ? fmt(e.lph, 0) : "--";
+    const dot = $("dO" + (i + 1));
+    dot.className = "swatch " + (!fitted ? "nf" : d.o[i] > 0.5 ? "on" : "off");
+    dot.title = !fitted ? "Not fitted" : d.o[i] > 0.5 ? "Running" : "Off";
   }
+  $("vTotI").textContent = fmt(totI, 1);
+  $("vTotQ").textContent = fmt(totQ, 0);
   // alarms: colour + text label, never colour alone
   const a = [];
   if (!d.gate) a.push(["critical", "GATE CLOSED - pumps off"]);
@@ -645,7 +702,7 @@ function drawChart(c) {
 
   // grid + axes (recessive)
   g.strokeStyle = css("--grid"); g.lineWidth = 1; g.fillStyle = css("--muted");
-  g.font = "500 13px 'Barlow Condensed', 'Arial Narrow', sans-serif"; g.textAlign = "right"; g.textBaseline = "middle";
+  g.font = "500 12px 'Barlow', 'Segoe UI', sans-serif"; g.textAlign = "right"; g.textBaseline = "middle";
   const steps = ph < 110 ? 2 : 5;          // fewer gridlines when the chart is short
   for (let i = 0; i <= steps; i++) {
     const v = yMin + (yMax - yMin) * i / steps, y = Y(v);
@@ -672,7 +729,7 @@ function drawChart(c) {
     let best = vis[0];
     for (const s of vis) if (Math.abs(s.t - t) < Math.abs(best.t - t)) best = s;
     const x = X(best.t);
-    g.strokeStyle = "#555"; g.lineWidth = 1;
+    g.strokeStyle = "#3a4043"; g.lineWidth = 1;
     g.beginPath(); g.moveTo(Math.round(x) + .5, T); g.lineTo(Math.round(x) + .5, T + ph); g.stroke();
     for (const sr of c.series) {
       g.fillStyle = sr.color(); g.strokeStyle = css("--bg"); g.lineWidth = 2;
@@ -689,11 +746,32 @@ function drawChart(c) {
 
 // charts take whatever height is left on the screen, so nothing needs scrolling
 // Home fills the screen between the header and the navigation bar
+// ---- pump current and flow estimate (HMI only) ----
+// Full-speed flow and current are straight lines between the 0 bar point and the rated point.
+// Current from the supply = output x full-speed current. Flow starts once the output is high enough to beat the pressure.
+const EST_DEFAULTS = { q0: 525, qr: 470, i0: 13, ir: 19, pr: 2.76, d0: 20 };
+let est = { ...EST_DEFAULTS };
+try { est = { ...EST_DEFAULTS, ...JSON.parse(localStorage.getItem("fuelProEstimate") || "{}") }; } catch (_) {}
+function pumpEstimate(outPct, bar) {
+  const o = Math.max(0, Math.min(100, +outPct || 0)), b = Math.max(0, +bar || 0);
+  const qFull = Math.max(0, est.q0 + (est.qr - est.q0) * b / est.pr);
+  const iFull = Math.max(0, est.i0 + (est.ir - est.i0) * b / est.pr);
+  const speed = Math.max(0, Math.min(1, (o - est.d0) / (100 - est.d0)));
+  return { amps: o / 100 * iFull, lph: qFull * speed };
+}
+const EST_FIELDS = { inQ0: "q0", inQr: "qr", inI0: "i0", inIr: "ir", inPr: "pr", inD0: "d0" };
+function showEst() { for (const [id, k] of Object.entries(EST_FIELDS)) { $(id).value = est[k]; $(id).classList.remove("dirty"); } }
+
 function fitHome() {
   const home = $("pageHome");
   if (!home.classList.contains("active")) return;
   const pad = parseFloat(getComputedStyle(document.querySelector("main")).paddingBottom);
-  home.style.minHeight = Math.max(0, innerHeight - home.getBoundingClientRect().top - scrollY - pad - 4) + "px";
+  const avail = Math.max(0, innerHeight - home.getBoundingClientRect().top - scrollY - pad - 4);
+  home.style.minHeight = avail + "px";
+  // shrink the big numbers until all four boxes fit above the navigation bar (not below 60 %)
+  let fs = 1; home.style.setProperty("--fs", fs);
+  const need = () => [...home.children].reduce((h, c) => h + c.scrollHeight + 2, 0) + 12 * (home.children.length - 1);
+  while (fs > 0.6 && need() > avail) { fs -= 0.05; home.style.setProperty("--fs", fs.toFixed(2)); }
 }
 addEventListener("resize", fitHome);
 if (document.fonts) document.fonts.ready.then(() => { fitHome(); fitCharts(); });
@@ -730,6 +808,14 @@ $("btnDrag").onclick = () => send("mode drag");
 $("btnPause").onclick = () => { paused = !paused; $("btnPause").textContent = paused ? "Resume" : "Pause"; };
 // typed-in values are marked "dirty" until applied, so incoming settings don't overwrite them
 document.querySelectorAll(".set input[type=number]").forEach(el => el.addEventListener("input", () => el.classList.add("dirty")));
+showEst();
+$("btnApplyEst").onclick = () => {
+  const n = {}; for (const [id, k] of Object.entries(EST_FIELDS)) { const v = parseFloat($(id).value); n[k] = isFinite(v) ? v : est[k]; }
+  n.pr = Math.max(0.1, n.pr); n.d0 = Math.max(0, Math.min(90, n.d0));
+  est = n; try { localStorage.setItem("fuelProEstimate", JSON.stringify(est)); } catch (_) {}
+  showEst();
+};
+$("btnEstDefaults").onclick = () => { for (const [id, k] of Object.entries(EST_FIELDS)) { $(id).value = EST_DEFAULTS[k]; $(id).classList.add("dirty"); } };
 const clean = ids => ids.forEach(id => $(id).classList.remove("dirty"));
 
 $("inBlend").addEventListener("input", () => { $("inBlend").classList.add("dirty"); showBlend(); });
@@ -737,11 +823,11 @@ $("btnApplyBlend").onclick = () => { $("inBlend").classList.remove("dirty"); sen
 showBlend();
 
 $("btnApplyPi").onclick = async () => {
-  const ids = ["inTarget", "inKp", "inKi", "inLeak"];
+  const ids = ["inTarget", "inTargetRun", "inRunAbove", "inKp", "inKi", "inLeak"];
   const vals = ids.map(id => $(id).value);
   clean(ids);
-  const cmds = ["target", "kp", "ki", "leak"];
-  for (let i = 0; i < 4; i++) if (vals[i] !== "") await send(cmds[i] + " " + vals[i]);
+  const cmds = ["target", "targetrun", "runabove", "kp", "ki", "leak"];
+  for (let i = 0; i < ids.length; i++) if (vals[i] !== "") await send(cmds[i] + " " + vals[i]);
 };
 $("btnApplyScale").onclick = () => {
   const v = ["inVLow", "inBarLow", "inVHigh", "inBarHigh"].map(id => $(id).value);
@@ -782,11 +868,11 @@ if (!navigator.serial && !navigator.bluetooth) $("unsupported").style.display = 
 updateConnButtons();
 
 // ---------- demo mode (simulated ESP32, for a look without hardware) ----------
-const demo = { t: 0, mode: 0, o: [0, 0, 0], I: 0, p: 0, openedAt: -1,
-  s: { kp: 1, ki: 1, leak: 0.05, target: 3, vLow: 0, barLow: 0, vHigh: 3.3, barHigh: 10, fault: 0, fLo: 0.172, fHi: 3.266, fit: 7, blend: 40 } };
+const demo = { t: 0, mode: 0, o: [0, 0, 0], I: 0, p: 0, openedAt: -1, sp: 3, run: false, belowT: -1,
+  s: { kp: 1, ki: 1, leak: 0.05, target: 3, vLow: 0, barLow: 0, vHigh: 3.3, barHigh: 10, fault: 0, fLo: 0.172, fHi: 3.266, fit: 7, blend: 40, targetRun: 6, runAbove: 10 } };
 function demoSettingsLine() {
   const s = demo.s;
-  return ["S", s.kp, s.ki, s.leak, s.target, s.vLow, s.barLow, s.vHigh, s.barHigh, s.fault, s.fLo, s.fHi, s.fit, s.blend].join(",");
+  return ["S", s.kp, s.ki, s.leak, s.target, s.vLow, s.barLow, s.vHigh, s.barHigh, s.fault, s.fLo, s.fHi, s.fit, s.blend, s.targetRun, s.runAbove].join(",");
 }
 function demoCommand(cmd) {
   const [w, ...a] = cmd.split(" "), s = demo.s;
@@ -795,6 +881,7 @@ function demoCommand(cmd) {
   else if (w === "blend") s.blend = +a[0];
   else if (w === "kp") s.kp = +a[0]; else if (w === "ki") s.ki = +a[0];
   else if (w === "leak") s.leak = +a[0]; else if (w === "target") s.target = +a[0];
+  else if (w === "targetrun") s.targetRun = +a[0]; else if (w === "runabove") s.runAbove = +a[0];
   else if (w === "scale") [s.vLow, s.barLow, s.vHigh, s.barHigh] = a.map(Number);
   else if (cmd === "fault on") s.fault = 1; else if (cmd === "fault off") s.fault = 0;
   else if (w === "faultlimits") [s.fLo, s.fHi] = a.map(Number);
@@ -810,7 +897,14 @@ function demoStep() {
   const ff = 0.4 + Math.max(0, Math.min(1, (duty - 70) / -70)) * 2.1;
   if (gate && d.openedAt < 0) d.openedAt = d.t; if (!gate) d.openedAt = -1;
   const priming = gate && d.t - d.openedAt < 1.0;                                   // like PRIME_HOLD_MS
-  const err = s.target - d.p, e = priming || Math.abs(err) <= 0.05 ? 0 : err;
+  const drive = 100 - duty;                                                         // setpoint, like the ESP32
+  if (!gate) { d.run = false; d.belowT = -1; d.sp = s.target; }
+  else if (drive > s.runAbove) { d.run = true; d.belowT = -1; }
+  else if (d.run && drive < s.runAbove - 3) { if (d.belowT < 0) d.belowT = d.t; if (d.t - d.belowT >= 0.5) { d.run = false; d.belowT = -1; } }
+  else d.belowT = -1;
+  const goal = d.run ? s.targetRun : s.target;
+  d.sp = d.sp < goal ? Math.min(goal, d.sp + 0.3) : Math.max(goal, d.sp - 0.3);
+  const err = d.sp - d.p, e = priming || Math.abs(err) <= 0.05 ? 0 : err;
   if (priming) d.I = 0;
   d.I = Math.max(0, Math.min(3, d.I + (e > 0 ? s.ki * e * 0.1 : e < 0 ? s.ki * e * 0.1 : -s.leak * 0.1)));
   const w = s.blend / 100, P = s.kp * e, PI = Math.max(0, P + d.I), demand = gate ? Math.min(3, w * ff + (1 - w) * PI) : 0;
@@ -823,11 +917,11 @@ function demoStep() {
     d.o[i] = !gate ? 0 : want[i] > d.o[i] ? Math.min(want[i], d.o[i] + 2.5) : Math.max(want[i], d.o[i] - 2.5);
   }
   const cap = d.o.reduce((a, o) => a + (o > 15 ? (o - 15) / 85 : 0), 0);
-  const pss = cap <= 0 ? 0 : cap >= engine ? 3.0 + Math.random() * 0.02 : Math.max(0, 3 - 3 * (engine - cap));
+  const pss = cap <= 0 ? 0 : cap >= engine ? d.sp + Math.random() * 0.02 : Math.max(0, d.sp - 3 * (engine - cap));
   d.p += (pss - d.p) * 0.3;
-  const low = gate && s.target - d.p > 0.3 ? 1 : 0;
+  const low = gate && d.sp - d.p > 0.3 ? 1 : 0;
   const a0 = s.vLow + (d.p - s.barLow) / (s.barHigh - s.barLow) * (s.vHigh - s.vLow);
-  handleLine(["D", Math.round(d.t * 1000), d.mode, gate ? 1 : 0, d.p.toFixed(3), s.target, a0.toFixed(3), 1, low,
+  handleLine(["D", Math.round(d.t * 1000), d.mode, gate ? 1 : 0, d.p.toFixed(3), d.sp.toFixed(2), a0.toFixed(3), 1, low,
     duty.toFixed(1), duty < 97 ? 1 : 0, 1, ff.toFixed(3), P.toFixed(3), d.I.toFixed(3), PI.toFixed(3), demand.toFixed(3),
     on, d.o[0].toFixed(1), d.o[1].toFixed(1), d.o[2].toFixed(1), s.fit, 0].join(","));
 }
