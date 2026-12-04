@@ -728,12 +728,21 @@ function updateReady(d) {
 function clearReady() { readyOn = false; readySince = readyLostSince = 0; $("readyGlow").classList.remove("on"); $("vPressure").classList.remove("ready"); }
 
 let firstFit = true;
+// Numbers on screen change at most every 500 ms (easier to read). The graphs still get every
+// 100 ms update, and the mode buttons, pump dots, alarms and drag-ready glow react straight away.
+const DISPLAY_MS = 500;
+let lastShownMs = -1e9;
 function updateLive(d) {
+  const nowMs = performance.now();
+  const showNumbers = nowMs - lastShownMs >= DISPLAY_MS;
+  if (showNumbers) lastShownMs = nowMs;
   $("connState").textContent = demoTimer ? "DEMO - simulated data" : (link && link.kind === "ble" ? "Bluetooth connected" : "USB connected");
   $("connState").className = "";
-  $("vPressure").textContent = fmt(d.p, 2);
-  $("vSetpoint").textContent = fmt(d.tgt, 1);
-  $("vDuty").textContent = fmt(fuelDemand(d), 0);
+  if (showNumbers) {
+    $("vPressure").textContent = fmt(d.p, 2);
+    $("vSetpoint").textContent = fmt(d.tgt, 1);
+    $("vDuty").textContent = fmt(fuelDemand(d), 0);
+  }
   $("vMode").textContent = d.mode === 1 ? "DRAG" : "STREET";
   $("btnStreet").classList.toggle("active", d.mode === 0);
   $("btnDrag").classList.toggle("active", d.mode === 1);
@@ -742,15 +751,19 @@ function updateLive(d) {
     const fitted = !!(d.fit & (1 << i));
     const e = pumpEstimate(fitted ? d.o[i] : 0, d.sensorOk ? d.p : d.tgt);
     if (fitted) { totI += e.amps; totQ += e.lph; }
-    $("vO" + (i + 1)).textContent = fitted ? fmt(d.o[i], 0) : "--";
-    $("iO" + (i + 1)).textContent = fitted ? fmt(e.amps, 1) : "--";
-    $("qO" + (i + 1)).textContent = fitted ? fmt(e.lph, 0) : "--";
+    if (showNumbers) {
+      $("vO" + (i + 1)).textContent = fitted ? fmt(d.o[i], 0) : "--";
+      $("iO" + (i + 1)).textContent = fitted ? fmt(e.amps, 1) : "--";
+      $("qO" + (i + 1)).textContent = fitted ? fmt(e.lph, 0) : "--";
+    }
     const dot = $("dO" + (i + 1));
     dot.className = "swatch " + (!fitted ? "nf" : d.o[i] > 0.5 ? "on" : "off");
     dot.title = !fitted ? "Not fitted" : d.o[i] > 0.5 ? "Running" : "Off";
   }
-  $("vTotI").textContent = fmt(totI, 1);
-  $("vTotQ").textContent = fmt(totQ, 0);
+  if (showNumbers) {
+    $("vTotI").textContent = fmt(totI, 1);
+    $("vTotQ").textContent = fmt(totQ, 0);
+  }
   // alarms: colour + text label, never colour alone
   const a = [];
   if (!d.gate) a.push(["critical", "GATE CLOSED - pumps off"]);
@@ -759,7 +772,7 @@ function updateLive(d) {
   if (d.low) a.push(["warning", "LOW PRESSURE"]);
   if (!a.length) a.push(["ok", "All OK"]);
   $("alarms").innerHTML = a.map(([c, t]) => `<span class="alarm ${c}">${t}</span>`).join("");
-  updateLoadStrip(d);
+  if (showNumbers) updateLoadStrip(d);
   updateReady(d);
   if (firstFit) { firstFit = false; fitHome(); }
 }
