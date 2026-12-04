@@ -253,7 +253,9 @@
     .btnrow button { min-height: 40px; }
     #selWindow { width: 90px !important; }
     input[type=checkbox] { width: 22px; height: 22px; }
-    .tab { padding: 7px 0 6px; font-size: 12px; }
+    /* compact navigation: icon + label only, and only part of the iPhone home-bar space */
+    #tabbar { padding-bottom: calc(env(safe-area-inset-bottom) * .35); }
+    .tab { padding: 4px 0 2px; gap: 1px; font-size: 11px; line-height: 1.2; }
     .tab svg { width: 20px; height: 20px; }
   }
 </style>
