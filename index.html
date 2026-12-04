@@ -412,6 +412,16 @@
       <div class="hint">Presets only fill the fields; press Apply range to send them. Amber border = typed in, not applied yet.</div>
       </div>
       <div class="panel">
+      <h2>J538 Signal (A2)</h2>
+      <div class="set">
+        <label for="inJ538V0">Volts at 0 % duty (J538 off)</label><input id="inJ538V0" type="number" step="0.01">
+        <label for="inJ538V100">Volts at 100 % duty</label><input id="inJ538V100" type="number" step="0.01">
+        <label for="inJ538Flt">Low-pass filter (ms per stage)</label><input id="inJ538Flt" type="number" step="5" min="5" max="500">
+      </div>
+      <div class="btnrow"><button id="btnApplyJ538">Apply J538 scaling</button></div>
+      <div class="hint">Measured on the bench: 3.20 V = 0 % (all pumps off), 0.15 V = 100 %. The filter has 2 stages: higher = steadier reading, slower J538 on/off. Press Save to keep it.</div>
+      </div>
+      <div class="panel">
       <h2>Sensor Fault Check</h2>
       <div class="set">
         <label for="inFault">Check on</label><input id="inFault" type="checkbox" style="justify-self:end">
@@ -674,6 +684,8 @@ function handleSettings(f) {
   $("fit1").checked = !!(fit & 1); $("fit2").checked = !!(fit & 2); $("fit3").checked = !!(fit & 4);
   if (f.length > 13) { set("inBlend", f[13]); showBlend(); }     // firmware v1.5 and later
   if (f.length > 15) { set("inTargetRun", f[14]); set("inRunAbove", f[15]); }   // firmware v1.7 and later
+  if (f.length > 17) { set("inJ538V0", f[16]); set("inJ538V100", f[17]); }      // firmware v2.0 and later
+  if (f.length > 18) set("inJ538Flt", f[18]);                                   // firmware v2.2 and later
 }
 
 // Control blend label: "40 % J538 / 60 % pressure"
@@ -908,6 +920,12 @@ $("btnApplyEst").onclick = () => {
   est = n; try { localStorage.setItem("fuelProEstimate", JSON.stringify(est)); } catch (_) {}
   showEst();
 };
+$("btnApplyJ538").onclick = async () => {
+  const a = $("inJ538V0").value, b = $("inJ538V100").value, f = $("inJ538Flt").value;
+  clean(["inJ538V0", "inJ538V100", "inJ538Flt"]);
+  if (a !== "" && b !== "") await send("j538cal " + a + " " + b);
+  if (f !== "") await send("j538filter " + f);
+};
 $("btnEstDefaults").onclick = () => { for (const [id, k] of Object.entries(EST_FIELDS)) { $(id).value = EST_DEFAULTS[k]; $(id).classList.add("dirty"); } };
 const clean = ids => ids.forEach(id => $(id).classList.remove("dirty"));
 
@@ -962,10 +980,10 @@ updateConnButtons();
 
 // ---------- demo mode (simulated ESP32, for a look without hardware) ----------
 const demo = { t: 0, mode: 0, o: [0, 0, 0], I: 0, p: 0, openedAt: -1, sp: 3, run: false, belowT: -1,
-  s: { kp: 1, ki: 1, leak: 0.05, target: 3, vLow: 0, barLow: 0, vHigh: 3.3, barHigh: 10, fault: 0, fLo: 0.172, fHi: 3.266, fit: 7, blend: 40, targetRun: 6, runAbove: 10 } };
+  s: { kp: 1, ki: 1, leak: 0.05, target: 3, vLow: 0, barLow: 0, vHigh: 3.3, barHigh: 10, fault: 0, fLo: 0.172, fHi: 3.266, fit: 7, blend: 40, targetRun: 6, runAbove: 10, j538v0: 3.2, j538v100: 0.15, j538flt: 60 } };
 function demoSettingsLine() {
   const s = demo.s;
-  return ["S", s.kp, s.ki, s.leak, s.target, s.vLow, s.barLow, s.vHigh, s.barHigh, s.fault, s.fLo, s.fHi, s.fit, s.blend, s.targetRun, s.runAbove].join(",");
+  return ["S", s.kp, s.ki, s.leak, s.target, s.vLow, s.barLow, s.vHigh, s.barHigh, s.fault, s.fLo, s.fHi, s.fit, s.blend, s.targetRun, s.runAbove, s.j538v0, s.j538v100, s.j538flt].join(",");
 }
 function demoCommand(cmd) {
   const [w, ...a] = cmd.split(" "), s = demo.s;
@@ -974,6 +992,8 @@ function demoCommand(cmd) {
   else if (w === "blend") s.blend = +a[0];
   else if (w === "kp") s.kp = +a[0]; else if (w === "ki") s.ki = +a[0];
   else if (w === "leak") s.leak = +a[0]; else if (w === "target") s.target = +a[0];
+  else if (w === "j538cal") [s.j538v0, s.j538v100] = a.map(Number);
+  else if (w === "j538filter") s.j538flt = +a[0];
   else if (w === "targetrun") s.targetRun = +a[0]; else if (w === "runabove") s.runAbove = +a[0];
   else if (w === "scale") [s.vLow, s.barLow, s.vHigh, s.barHigh] = a.map(Number);
   else if (cmd === "fault on") s.fault = 1; else if (cmd === "fault off") s.fault = 0;
