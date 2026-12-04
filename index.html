@@ -6,194 +6,265 @@
 <meta name="apple-mobile-web-app-title" content="Fuel Pro">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,500;0,600;0,700;1,800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&family=Saira:ital,wght@0,400;0,500;0,600;0,700;1,700;1,800&display=swap" rel="stylesheet">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="theme-color" content="#0b0d0e">
+<meta name="theme-color" content="#0b0d0c">
 <style>
+  /* Fuel Pro HMI. Look follows optimusengineering.app: Carbon #0B0D0C, Signal Green #16C253, Paper #F2F3EF,
+     Saira (italic 800 for display text) and JetBrains Mono for small labels. */
   :root {
     color-scheme: dark;
-    --bg:        #0b0d0e;   /* page */
-    --panel:     #15181a;   /* cards */
-    --panel-2:   #1c2023;   /* chips, inputs, tracks */
-    --border:    #262b2e;
-    --green:     #22c55e;   /* accent, headings */
-    --green-dim: rgba(34,197,94,.14);
-    --red:       #ef4444;   /* drag */
-    --race: "Barlow", "Segoe UI", Roboto, Arial, sans-serif;
-    --text:      #f4f6f5;   /* values and info */
-    --muted:     #8b9491;   /* units, captions */
-    --grid:      #22272a;
-    --critical:  #ef4444;
-    --warning:   #f59e0b;
-    --ok:        #22c55e;
+    --carbon:    #0b0d0c;
+    --bg:        var(--carbon);
+    --panel:     #121614;   /* cards */
+    --panel-2:   #171c19;   /* tracks, tooltips */
+    --rim:       #252c28;   /* card borders, dividers */
+    --border:    var(--rim);
+    --rim-2:     #3a433e;   /* button borders */
+    --input-rim: #333b36;
+    --green:     #16c253;   /* Signal Green */
+    --green-dim: rgba(22,194,83,.14);
+    --red:       #ff5a4e;
+    --amber:     #f5a524;
+    --text:      #f2f3ef;   /* Paper */
+    --muted:     #9aa39d;
+    --grid:      #252c28;
+    --critical:  #ff5a4e;
+    --warning:   #f5a524;
+    --ok:        #16c253;
+    --font: "Saira", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    --race: var(--font);
+    --r: 12px;
     /* series */
-    --s-pressure:#22c55e;
+    --s-pressure:#16c253;
     --s-j538:    #338ced;
     --s-pump1:   #e76624;
     --s-pump2:   #00a888;
     --s-pump3:   #d28e05;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text);
-         font: 15px/1.35 "Barlow", "Segoe UI", Roboto, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
-  h1, h2, h3 { color: var(--green); margin: 0; font-family: var(--race); font-weight: 500; }
-  h1 { font-size: 30px; font-style: italic; font-weight: 800; letter-spacing: .06em; line-height: 1; }
-  h1, h1 span { color: var(--green); }
-  h2 { font-size: 15px; letter-spacing: .01em; margin-bottom: 4px; }
-  h3 { font-size: 14px; letter-spacing: .01em; margin: 16px 0 6px; }
+
+  /* ---- fixed app shell: the page never scrolls, every page fills the screen ---- */
+  html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+  body { position: fixed; inset: 0; margin: 0; display: flex; flex-direction: column;
+         height: 100vh; height: 100dvh;
+         background:
+           radial-gradient(700px 420px at 85% 0%, rgba(22,194,83,.10), transparent 70%),
+           linear-gradient(transparent 0 calc(100% - 1px), rgba(242,243,239,.03) 0) 0 0 / 100% 48px,
+           linear-gradient(90deg, transparent 0 calc(100% - 1px), rgba(242,243,239,.03) 0) 0 0 / 48px 100%,
+           var(--bg);
+         color: var(--text); font: 16px/1.4 var(--font); -webkit-font-smoothing: antialiased;
+         -webkit-tap-highlight-color: transparent; }
+  header, #loadBar, #statusRow, #tabbar, #unsupported { flex: none; }
+  main { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding: 12px 18px; }
+  .page { display: none; }
+  .page.active { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+
+  h1, h2, h3 { margin: 0; font-family: var(--font); }
+  /* app title: italic 800 caps like the OPTIMUS wordmark, all green */
+  h1 { font-size: 36px; font-weight: 800; font-style: italic; text-transform: uppercase; letter-spacing: -.01em;
+       line-height: 1; color: var(--green); display: flex; align-items: center; gap: 12px; white-space: nowrap; }
+  .stripes { display: grid; gap: 5px; width: 36px; }
+  .stripes i { display: block; height: 5px; background: var(--green); transform: skewX(-24deg); }
+  .stripes i:nth-child(2) { width: 82%; } .stripes i:nth-child(3) { width: 64%; }
+  /* card headings: Title Case, green, italic like the site's headings */
+  h2 { font-size: 23px; font-weight: 700; font-style: italic; letter-spacing: -.005em; color: var(--green); margin-bottom: 4px; }
+  h3 { font-size: 18px; font-weight: 700; font-style: italic; color: var(--green); margin: 14px 0 6px; }
   .muted { color: var(--muted); }
-  .unit  { color: var(--muted); font-size: .42em; margin-left: 4px; font-weight: 500; }
+  .mono, .lbl, .chip, .alarm, #connState, .est small, #vTotals .t, .legend, .setpt .t {
+    font-family: var(--mono); font-weight: 500; text-transform: uppercase; }
+  .unit { color: var(--muted); font-size: .4em; margin-left: 5px; font-weight: 500; font-style: normal; }
 
-  header { display: flex; align-items: center; gap: 16px; padding: 8px 18px;
-           border-bottom: 1px solid var(--border); flex-wrap: wrap; background: var(--bg); }
+  /* header */
+  header { display: flex; align-items: center; gap: 14px; padding: calc(10px + env(safe-area-inset-top)) 18px 10px;
+           border-bottom: 1px solid var(--rim); flex-wrap: wrap; background: rgba(11,13,12,.88);
+           backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
   header .spacer { flex: 1; }
-  #connState { font-family: var(--race); font-weight: 500; font-size: 14px; }
-  #connState::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px;
-                       vertical-align: -1px; background: var(--green); box-shadow: 0 0 8px rgba(34,197,94,.7); }
-  #connState.muted::before { background: #4a5154; box-shadow: none; }
-  button { background: transparent; color: var(--text); border: 1px solid #353b3e; border-radius: 999px;
-           padding: 7px 16px; cursor: pointer; font: 500 15px var(--race); letter-spacing: .02em;
-           transition: border-color .15s, background .15s, color .15s; }
+  #notice:empty { display: none; }
+
+  /* buttons: 8 px corners, solid green = active/primary, ghost otherwise */
+  button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 38px; padding: 8px 14px;
+           border-radius: 8px; border: 1px solid var(--rim-2); background: transparent; color: var(--text);
+           font: 600 15px/1 var(--font); cursor: pointer; transition: border-color .15s, background .15s, color .15s, box-shadow .15s; }
   button:hover { border-color: var(--green); }
-  button.primary { border-color: var(--green); color: var(--text); }
-  button.active  { background: var(--green-dim); color: var(--green); border-color: var(--green); }
-  #btnDrag.active { background: rgba(239,68,68,.16); border-color: var(--red); color: var(--red); }
-  button:disabled { opacity: .4; cursor: default; }
+  button.active, button.primary.solid, #btnSave { background: var(--green); border-color: var(--green); color: var(--carbon); }
+  button.active:hover, #btnSave:hover { box-shadow: 0 8px 24px rgba(22,194,83,.25); }
+  #btnDrag.active { background: var(--red); border-color: var(--red); color: var(--carbon); }
+  button:disabled { opacity: .5; cursor: default; }
   input[type=number], input[type=text], select {
-    background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 8px;
-    padding: 5px 7px; font: inherit; width: 90px; font-variant-numeric: tabular-nums; }
-  input:focus, select:focus { outline: none; border-color: var(--green); }
-  input.dirty { border-color: var(--warning); }
+    background: var(--carbon); color: var(--text); border: 1px solid var(--input-rim); border-radius: 8px;
+    padding: 6px 10px; font: 500 16px var(--font); width: 96px; font-variant-numeric: tabular-nums; }
+  input:focus, select:focus { outline: 2px solid var(--green); outline-offset: 1px; border-color: transparent; }
+  input.dirty { border-color: var(--amber); }
+  input[type=checkbox] { accent-color: var(--green); width: 18px; height: 18px; }
 
-  #alarms { display: flex; gap: 8px; padding: 6px 18px; min-height: 36px; flex-wrap: wrap;
-            border-bottom: 1px solid var(--border); align-items: center; }
-  .alarm { padding: 3px 12px; border-radius: 999px; font: 500 14px var(--race); letter-spacing: .02em;
-           color: var(--text); background: var(--panel-2); border: 1px solid var(--border); }
-  .alarm::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; vertical-align: 1px; background: var(--muted); }
-  .alarm.critical { border-color: rgba(239,68,68,.55); background: rgba(239,68,68,.12); }
-  .alarm.critical::before { background: var(--critical); }
-  .alarm.warning  { border-color: rgba(245,158,11,.5); background: rgba(245,158,11,.10); }
-  .alarm.warning::before { background: var(--warning); }
-  .alarm.ok::before { background: var(--ok); }
+  /* pump load strip: skewed bars like the site's stripes */
+  #loadBar { display: flex; align-items: center; gap: 14px; padding: 8px 18px; border-bottom: 1px solid var(--rim); }
+  #loadBar .lbl { font-size: 12px; letter-spacing: .14em; color: var(--muted); white-space: nowrap; }
+  #loadStrip { flex: 1; display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; padding: 0 4px; }
+  #loadStrip i { height: 10px; background: var(--panel-2); border: 1px solid var(--rim); transform: skewX(-24deg); }
+  #loadStrip i.g { background: var(--green); border-color: var(--green); }
+  #loadStrip i.a { background: var(--amber); border-color: var(--amber); }
+  #loadStrip i.r { background: var(--red); border-color: var(--red); }
+  #loadPct { font: 600 18px var(--font); width: 50px; text-align: right; font-variant-numeric: tabular-nums; }
 
-  main { padding: 12px 18px; }
-  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; }
-  .big { font: 600 60px/1 var(--race); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
-  .unit { font-family: var(--race); }
+  /* status row: connection chip + alarm chips (mono caps pills) */
+  #statusRow { display: flex; align-items: center; gap: 8px; padding: 7px 18px; border-bottom: 1px solid var(--rim); min-height: 38px; flex-wrap: wrap; }
+  #alarms { display: flex; gap: 8px; flex-wrap: wrap; }
+  #connState, .alarm, .chip { display: inline-block; font-size: 11px; letter-spacing: .14em; line-height: 1.5; padding: 3px 10px;
+           border-radius: 999px; border: 1px solid rgba(22,194,83,.5); color: var(--green); white-space: nowrap; }
+  #connState.muted { border-color: var(--rim); color: var(--muted); }
+  .alarm { border-color: var(--rim); color: var(--muted); }
+  .alarm.ok { border-color: rgba(22,194,83,.5); color: var(--green); }
+  .alarm.warning { border-color: rgba(245,165,36,.6); color: var(--amber); background: rgba(245,165,36,.08); }
+  .alarm.critical { border-color: rgba(255,90,78,.65); color: var(--red); background: rgba(255,90,78,.10); }
 
-  /* pump load light strip: total pump output across the fitted pumps */
-  #loadBar { display: flex; align-items: center; gap: 12px; padding: 8px 18px; border-bottom: 1px solid var(--border); }
-  #loadBar .lbl { font: 500 13px var(--race); letter-spacing: .02em; color: var(--muted); white-space: nowrap; }
-  #loadStrip { flex: 1; display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; }
-  #loadStrip i { height: 10px; background: var(--panel-2); border-radius: 3px; }
-  #loadStrip i.g { background: var(--green); } #loadStrip i.a { background: var(--warning); } #loadStrip i.r { background: var(--red); }
-  #loadPct { font: 600 18px var(--race); width: 48px; text-align: right; font-variant-numeric: tabular-nums; }
-  .rows { display: grid; grid-template-columns: auto 1fr; gap: 3px 14px; font-variant-numeric: tabular-nums; }
-  .rows span:nth-child(odd) { color: var(--muted); }
-  .rows span:nth-child(even) { text-align: right; }
+  /* cards */
+  .panel { background: var(--panel); border: 1px solid var(--rim); border-radius: var(--r); padding: 10px 16px; }
+  .big { font: 600 60px/1 var(--font); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
 
-  .pumps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 4px; }
-  .pump { font: 500 15px var(--race); }
-  .pump .pct { font: 600 44px/1.05 var(--race); letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
-  .pump .state { font-size: 13px; }
-  .est { display: grid; grid-template-columns: repeat(2, auto); justify-content: start; gap: 0 18px; margin-top: 4px;
-         font-family: var(--race); font-variant-numeric: tabular-nums; }
-  .est small { display: block; color: var(--muted); font-size: 12px; font-weight: 500; }
-  .est b { font-size: 16px; font-weight: 600; color: var(--text); }
-  .pressRow { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-  .setpt { color: var(--text); font: 500 16px var(--race); font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .setpt b { font-size: 1.5em; font-weight: 600; margin: 0 2px 0 6px; }
-  .pumpsHead { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-  #vTotals { font: 500 14px var(--race); color: var(--muted); font-variant-numeric: tabular-nums; }
-  #vTotals b { color: var(--text); font-weight: 600; }
-  .pump .swatch.on  { background: var(--green); box-shadow: 0 0 6px rgba(34,197,94,.8); }
+  /* Home: Mode on top, then three cards sharing the rest of the screen */
+  #pageHome.active { gap: 10px; }
+  .homeCard { display: flex; flex-direction: column; justify-content: center; min-height: 0; overflow: hidden; }
+  /* cards start at their content height; spare height goes mostly to Pump Outputs */
+  .homeCard.grow { flex: .3 1 auto; }
+  .homeCard.grow2 { flex: 1 1 auto; justify-content: flex-start; }
+  .homeCard.grow2 .pumps { margin: auto 0; }
+  .duo { display: contents; }
+  @media (min-width: 900px) {   /* wide screens: pressure and demand side by side */
+    .duo { display: flex; gap: 10px; flex: .3 1 auto; min-height: 0; }
+    .duo > .homeCard { flex: 1 1 0; }
+  }
+  .homeCard .big { font-size: calc(clamp(40px, 9vh, 130px) * var(--fs, 1)); }
+  .homeCard .pump .pct { font-size: calc(clamp(32px, 9vh, 120px) * var(--fs, 1)); }
+  .homeCard .est b { font-size: max(15px, calc(clamp(16px, 2.6vh, 28px) * var(--fs, 1))); }
+  .homeCard .pump > div:first-child { font-size: 21px; }
+  .modeRow { display: flex; gap: 10px; }
+  .modeRow button { flex: 1; min-height: 46px; font-size: 19px; font-weight: 800; font-style: italic; letter-spacing: .02em; }
+  .pressRow { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+  #vPressure { transition: color .3s, text-shadow .3s; }
+  #vPressure.ready { color: var(--green); text-shadow: 0 0 22px rgba(22,194,83,.55); }
+  .setpt { color: var(--text); font: 500 16px var(--font); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .setpt b { font-size: 1.5em; font-weight: 600; margin: 0 3px 0 6px; }
+
+  .pumpsHead { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  #vTotals { font: 500 15px var(--font); color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  #vTotals .t { font-size: 11px; letter-spacing: .12em; color: var(--muted); margin-right: 4px; }
+  #vTotals b { font-weight: 600; }
+  .pumps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 4px; }
+  .pump { font: 600 16px var(--font); min-width: 0; }
+  .pump .pct { font: 600 44px/1.05 var(--font); letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+  .est { display: grid; grid-template-columns: repeat(2, auto); justify-content: start; gap: 0 18px; margin-top: 3px;
+         font-variant-numeric: tabular-nums; }
+  .est > span { display: flex; flex-direction: column; }
+  .est small { font-size: 12px; letter-spacing: .12em; color: var(--muted); }
+  .est b { font: 600 16px var(--font); color: var(--text); }
+  .est .u { font-style: normal; color: var(--muted); }
+  .est b + small, .est .u { display: inline; font-family: var(--font); text-transform: none; letter-spacing: 0; font-size: 12px; margin-left: 2px; }
+  .est .v { white-space: nowrap; }
+  .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 7px; vertical-align: 0; }
+  .pump .swatch.on  { background: var(--green); box-shadow: 0 0 8px rgba(22,194,83,.8); }
   .pump .swatch.off { background: var(--red); }
-  .pump .swatch.nf  { background: #4a5154; }
-  .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+  .pump .swatch.nf  { background: #3a433e; }
 
-  .chartWrap { position: relative; margin-top: 6px; }
-  .chartHead { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 4px; }
-  .legend { display: flex; gap: 14px; font: 500 13px var(--race); color: var(--muted); flex-wrap: wrap; }
+  /* drag ready: green haze around the screen edge, fading to nothing */
+  #readyGlow { position: fixed; inset: 0; pointer-events: none; z-index: 40; opacity: 0; transition: opacity .5s;
+               box-shadow: inset 0 0 0 2px rgba(22,194,83,.9), inset 0 0 18px 3px rgba(22,194,83,.5), inset 0 0 55px 8px rgba(22,194,83,.18); }
+  #readyGlow.on { opacity: 1; animation: breathe 2.4s ease-in-out infinite; }
+  @keyframes breathe { 0%, 100% { opacity: 1; } 50% { opacity: .72; } }
+  @media (prefers-reduced-motion: reduce) { #readyGlow.on { animation: none; } }
+
+  /* Graphs: the two charts share the screen */
+  #pageGraphs > .panel { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  .chartWrap { position: relative; flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; margin-top: 6px; }
+  .chartHead { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 4px; }
+  .legend { display: flex; gap: 14px; font-size: 11px; letter-spacing: .1em; color: var(--muted); flex-wrap: wrap; }
   .legend .dash { display: inline-block; width: 14px; border-top: 2px dashed var(--muted); margin-right: 6px; vertical-align: middle; }
-  canvas { display: block; width: 100%; height: 150px; }
-  .tip { position: absolute; pointer-events: none; background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px;
+  canvas { display: block; width: 100%; flex: 1 1 0; min-height: 60px; touch-action: pan-y; }
+  .tip { position: absolute; pointer-events: none; background: var(--panel-2); border: 1px solid var(--rim-2); border-radius: 8px;
          padding: 6px 9px; font-size: 12px; display: none; white-space: nowrap; font-variant-numeric: tabular-nums; z-index: 5;
          box-shadow: 0 6px 18px rgba(0,0,0,.5); }
 
-  /* pages + bottom navigation bar */
-  .page { display: none; }
-  .page.active { display: block; }
-  main { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
-  #tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: grid; grid-template-columns: repeat(3, 1fr);
-            background: #0e1112; border-top: 1px solid var(--border); padding-bottom: env(safe-area-inset-bottom); }
-  .tab { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 0 10px;
-         background: transparent; color: var(--muted); border: 0; border-top: 3px solid transparent; border-radius: 0;
-         font: 500 14px var(--race); letter-spacing: .02em; }
-  .tab svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-  .tab:hover { color: var(--text); border-color: transparent; }
-  .tab.active, .tab.active:hover { color: var(--green); background: var(--green-dim); border-top-color: var(--green); }
-  /* Home: four boxes stacked, stretched to fill the screen down to the navigation bar */
-  #pageHome.active { display: flex; flex-direction: column; gap: 12px; }
-  .homeCard { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; }
-  .homeCard .big { font-size: calc(clamp(40px, 8vh, 120px) * var(--fs, 1)); }
-  .homeCard .pump .pct { font-size: calc(clamp(30px, 6vh, 88px) * var(--fs, 1)); }
-  .modeRow button { flex: 1; min-height: 46px; font-size: 17px; font-weight: 600; letter-spacing: .06em; }
+  /* Settings: the page stays put, the settings list scrolls inside its own area */
+  #pageSettings.active { display: block; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; margin: -4px; padding: 4px; }
   .settingsGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 12px; align-items: start; }
   .settingsGrid h2 { margin-bottom: 8px; }
-  #blendValue { font: 600 26px var(--race); }
-  .blendEnds { display: flex; justify-content: space-between; font: 500 14px var(--race); color: var(--muted); }
+  #blendValue { font: 600 26px var(--font); }
+  .blendEnds { display: flex; justify-content: space-between; font: 500 14px var(--font); color: var(--muted); }
   #inBlend { width: 100%; margin: 10px 0 4px; accent-color: var(--green); height: 28px; }
-  #inBlend.dirty { outline: 2px solid var(--warning); outline-offset: 2px; border-radius: 8px; }
+  #inBlend.dirty { outline: 2px solid var(--amber); outline-offset: 2px; border-radius: 8px; }
   .set { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; align-items: center; }
   .set label { color: var(--muted); }
-  .set input[type=number] { font: 600 17px var(--race); }
-  .btnrow { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
-  .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
-  canvas { touch-action: pan-y; }
-  body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  .btnrow { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .hint { font-size: 13px; color: var(--muted); margin-top: 6px; }
+
+  /* bottom navigation */
+  #tabbar { display: grid; grid-template-columns: repeat(3, 1fr); background: rgba(11,13,12,.92); border-top: 1px solid var(--rim);
+            padding-bottom: env(safe-area-inset-bottom); }
+  .tab { position: relative; flex-direction: column; gap: 3px; min-height: 0; padding: 9px 0 8px; background: transparent; color: var(--muted);
+         border: 0; border-radius: 0; font: 500 14px var(--font); }
+  .tab svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .tab:hover { color: var(--text); }
+  .tab.active, .tab.active:hover { color: var(--green); background: transparent; box-shadow: none; }
+  .tab.active::before { content: ""; position: absolute; top: -1px; left: 50%; width: 34px; height: 3px; margin-left: -17px;
+                        background: var(--green); transform: skewX(-24deg); }
+
+  #unsupported { display: none; background: var(--red); color: var(--carbon); padding: 10px 18px; font-weight: 600; }
 
   /* ---------- phone ---------- */
   @media (max-width: 700px) {
-    .pumps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .est { grid-template-columns: 1fr; gap: 0; margin-top: 2px; }
-    .est > span { display: flex; align-items: baseline; gap: 3px; white-space: nowrap; }
-    .est > span b { margin-left: auto; }
-    .est small { display: inline; font-size: 11px; }
-    .est b { font-size: 13px; }
-    body { font-size: 16px; }
-    header { padding: 8px 12px; gap: 8px; }
-    header h1 { font-size: 26px; width: 100%; }
-    header .spacer { display: none; }
-    #connState { flex: 1; font-size: 13px; }
-    #notice { width: 100%; order: 9; font-size: 13px; }
-    header button { padding: 8px 12px; min-height: 40px; }
-    #alarms { padding: 6px 12px; }
-    main { padding: 10px 12px calc(84px + env(safe-area-inset-bottom)); }
-    .big { font-size: 46px; }
+    header { padding: calc(8px + env(safe-area-inset-top)) 12px 8px; gap: 8px; flex-wrap: nowrap; }
+    h1 { font-size: 27px; gap: 8px; }
+    .stripes { width: 24px; gap: 3px; } .stripes i { height: 5px; }
+    header button { min-height: 34px; padding: 6px 10px; font-size: 14px; }
+    #notice { position: absolute; top: 100%; left: 0; right: 0; padding: 4px 12px; background: var(--carbon); font-size: 13px; z-index: 5; }
     #loadBar { padding: 6px 12px; gap: 8px; }
+    #loadBar .lbl { font-size: 10px; letter-spacing: .1em; }
+    #loadPct { font-size: 15px; width: 40px; }
+    #statusRow { padding: 5px 12px; min-height: 32px; gap: 6px; }
+    #connState, .alarm, .chip { font-size: 10px; letter-spacing: .1em; padding: 2px 8px; }
+    main { padding: 8px 12px; }
+    #pageHome.active { gap: 8px; }
+    .panel { padding: 8px 12px; }
+    h2 { font-size: 20px; margin-bottom: 2px; }
+    .modeRow button { min-height: 42px; font-size: 17px; }
+    .homeCard .big { font-size: calc(clamp(36px, 9vh, 110px) * var(--fs, 1)); }
+    .homeCard .pump .pct { font-size: calc(clamp(28px, min(7vh, 12.5vw), 72px) * var(--fs, 1)); }
+    .homeCard .est b { font-size: max(13px, calc(clamp(13px, 2vh, 18px) * var(--fs, 1))); }
+    .homeCard .pump > div:first-child { font-size: 17px; }
+    .setpt { font-size: 14px; }
+    #vTotals { font-size: 13px; } #vTotals .t { font-size: 10px; }
     .pumps { gap: 8px; }
-    .pump .pct { font-size: 34px; }
+    .pump { font-size: 14px; }
+    /* current and flow: label then value straight after it, tucked in under the % */
+    .est { grid-template-columns: 1fr; gap: 0; margin-top: 2px; }
+    .est > span { flex-direction: row; align-items: baseline; gap: 3px; white-space: nowrap; }
+    .est small { font-size: 11px; letter-spacing: 0; width: 49px; flex: none; }
+    .est > span { padding: 1px 0; }
+    .est b { font-size: 13px; }
+    .est .u { font-size: 9px; }
     .chartHead { gap: 8px; }
-    .legend { font-size: 11px; gap: 10px; }
+    .legend { font-size: 9px; gap: 10px; letter-spacing: .06em; }
     .settingsGrid { grid-template-columns: 1fr; }
     input[type=number], input[type=text], select { font-size: 16px; width: 110px; padding: 8px; }   /* 16px: no iOS zoom */
-    #btnStreet, #btnDrag { flex: 1; min-height: 44px; }
     .btnrow button { min-height: 40px; }
     #selWindow { width: 90px !important; }
     input[type=checkbox] { width: 22px; height: 22px; }
+    .tab { padding: 7px 0 6px; font-size: 12px; }
+    .tab svg { width: 20px; height: 20px; }
   }
-  #unsupported { display: none; background: var(--critical); color: #000; padding: 10px 18px; font-weight: 600; }
 </style>
 </head>
 <body>
+<div id="readyGlow" aria-hidden="true"></div>
 
 <div id="unsupported">This browser can't connect to the ESP32. On the PC use Chrome or Edge (USB or Bluetooth). On an iPhone open this page in the Bluefy app (Bluetooth).</div>
 
 <header>
-  <h1>FUEL<span>PRO</span></h1>
-  <span id="connState" class="muted">Not connected</span>
+  <h1><span class="stripes" aria-hidden="true"><i></i><i></i><i></i></span>Fuel Pro</h1>
   <span id="notice" style="color:var(--critical);font-weight:600"></span>
   <div class="spacer"></div>
   <button id="btnDemo" title="Show simulated data without an ESP32">Demo</button>
@@ -208,47 +279,49 @@
   <span id="loadPct">0%</span>
 </div>
 
-<div id="alarms"><span class="muted">No data yet</span></div>
+<div id="statusRow"><span id="connState" class="muted">Not connected</span><div id="alarms"><span class="alarm">No data yet</span></div></div>
 
 <main>
   <section id="pageHome" class="page">
     <div class="panel homeCard">
       <h2>Mode</h2>
-      <div class="btnrow modeRow" style="margin-top:0">
+      <div class="modeRow">
         <button id="btnStreet">STREET</button>
         <button id="btnDrag">DRAG</button>
         <span id="vMode" class="muted" style="display:none"></span>
       </div>
     </div>
 
-    <div class="panel homeCard">
-      <h2>Fuel pressure</h2>
+    <div class="duo">
+    <div class="panel homeCard grow">
+      <h2>Fuel Pressure</h2>
       <div class="pressRow"><div class="big"><span id="vPressure">--</span><span class="unit">bar</span></div>
-        <div class="setpt">Setpoint <b id="vSetpoint">--</b> bar</div></div>
+        <div class="setpt">Setpoint<b id="vSetpoint">--</b> bar</div></div>
     </div>
 
-    <div class="panel homeCard">
-      <h2>Fuel demand</h2>
+    <div class="panel homeCard grow">
+      <h2>Fuel Demand</h2>
       <div class="big"><span id="vDuty">--</span><span class="unit">%</span></div>
     </div>
+    </div>
 
-    <div class="panel homeCard">
-      <div class="pumpsHead"><h2>Pump outputs</h2><span id="vTotals" title="Estimated from the PWM output and the fuel pressure">Total <b id="vTotI">--</b> A &middot; <b id="vTotQ">--</b> L/h</span></div>
+    <div class="panel homeCard grow2">
+      <div class="pumpsHead"><h2>Pump Outputs</h2><span id="vTotals" title="Estimated from the PWM output and the fuel pressure"><span class="t">Total</span><b id="vTotI">--</b> A &middot; <b id="vTotQ">--</b> L/h</span></div>
       <div class="pumps">
         <div class="pump">
           <div><span class="swatch off" id="dO1" title="Off"></span>Pump 1</div>
           <div class="pct"><span id="vO1">--</span><span class="unit">%</span></div>
-          <div class="est"><span><small>Current</small><b id="iO1">--</b> <small style="display:inline">A</small></span><span><small>Flow</small><b id="qO1">--</b> <small style="display:inline">L/h</small></span></div>
+          <div class="est"><span><small>Current</small><span class="v"><b id="iO1">--</b><i class="u">A</i></span></span><span><small>Flow</small><span class="v"><b id="qO1">--</b><i class="u">L/h</i></span></span></div>
         </div>
         <div class="pump">
           <div><span class="swatch off" id="dO2" title="Off"></span>Pump 2</div>
           <div class="pct"><span id="vO2">--</span><span class="unit">%</span></div>
-          <div class="est"><span><small>Current</small><b id="iO2">--</b> <small style="display:inline">A</small></span><span><small>Flow</small><b id="qO2">--</b> <small style="display:inline">L/h</small></span></div>
+          <div class="est"><span><small>Current</small><span class="v"><b id="iO2">--</b><i class="u">A</i></span></span><span><small>Flow</small><span class="v"><b id="qO2">--</b><i class="u">L/h</i></span></span></div>
         </div>
         <div class="pump">
           <div><span class="swatch off" id="dO3" title="Off"></span>Pump 3</div>
           <div class="pct"><span id="vO3">--</span><span class="unit">%</span></div>
-          <div class="est"><span><small>Current</small><b id="iO3">--</b> <small style="display:inline">A</small></span><span><small>Flow</small><b id="qO3">--</b> <small style="display:inline">L/h</small></span></div>
+          <div class="est"><span><small>Current</small><span class="v"><b id="iO3">--</b><i class="u">A</i></span></span><span><small>Flow</small><span class="v"><b id="qO3">--</b><i class="u">L/h</i></span></span></div>
         </div>
       </div>
     </div>
@@ -270,7 +343,7 @@
 
       <div class="chartWrap">
         <div class="chartHead">
-          <h3 style="margin:6px 0 0">Fuel pressure (bar)</h3>
+          <h3 style="margin:6px 0 0">Fuel Pressure (bar)</h3>
           <div class="legend">
             <span><span class="swatch" style="background:var(--s-pressure)"></span>Pressure</span>
             <span><span class="dash"></span>Target</span>
@@ -282,7 +355,7 @@
 
       <div class="chartWrap">
         <div class="chartHead">
-          <h3 style="margin:6px 0 0">Fuel demand and pump outputs (%)</h3>
+          <h3 style="margin:6px 0 0">Fuel Demand &amp; Pump Outputs (%)</h3>
           <div class="legend">
             <span><span class="dash" style="border-top-color:var(--s-j538)"></span>Fuel demand</span>
             <span><span class="swatch" style="background:var(--s-pump1)"></span>Pump 1</span>
@@ -300,7 +373,7 @@
     <div class="hint" style="margin:0 0 10px">Fields show what the ESP32 is using. Changes apply straight away; press <b>Save to ESP32</b> to keep them after a restart.</div>
     <div class="settingsGrid">
       <div class="panel">
-        <h2>Control blend</h2>
+        <h2>Control Blend</h2>
         <div id="blendValue">--</div>
         <input id="inBlend" type="range" min="0" max="100" step="5" value="40" aria-label="Control blend, percent J538">
         <div class="blendEnds"><span>&#9664; Pressure</span><span>J538 &#9654;</span></div>
@@ -309,7 +382,7 @@
         <div class="hint">0 % = pressure transmitter only. 100 % = J538 only, the pressure is not used.</div>
       </div>
       <div class="panel">
-      <h2>Pressure PI controller</h2>
+      <h2>Pressure PI Controller</h2>
       <div class="set">
         <label for="inTarget">Idle setpoint (bar)</label><input id="inTarget" type="number" step="0.1">
         <label for="inTargetRun">Running setpoint (bar)</label><input id="inTargetRun" type="number" step="0.1">
@@ -322,7 +395,7 @@
       <div class="hint">Idle setpoint until the fuel demand (J538 drive) goes above the level, then the running setpoint. Back to idle 3 % below the level after 0.5 s. The setpoint moves 3 bar per second.</div>
       </div>
       <div class="panel">
-      <h2>Pressure transmitter range</h2>
+      <h2>Pressure Transmitter Range</h2>
       <div class="set">
         <label for="inVLow">Low point: volts at A0</label><input id="inVLow" type="number" step="0.001">
         <label for="inBarLow">= bar</label><input id="inBarLow" type="number" step="0.1">
@@ -337,7 +410,7 @@
       <div class="hint">Presets only fill the fields; press Apply range to send them. Amber border = typed in, not applied yet.</div>
       </div>
       <div class="panel">
-      <h2>Sensor fault check</h2>
+      <h2>Sensor Fault Check</h2>
       <div class="set">
         <label for="inFault">Check on</label><input id="inFault" type="checkbox" style="justify-self:end">
         <label for="inFaultLo">Fault below (V at A0)</label><input id="inFaultLo" type="number" step="0.001">
@@ -347,7 +420,7 @@
       <div class="hint">A fault puts every fitted pump at 100 %. Keep it off with the bench pot.</div>
       </div>
       <div class="panel">
-      <h2>Pump estimate (current and flow)</h2>
+      <h2>Pump Estimate (Current &amp; Flow)</h2>
       <div class="set">
         <label for="inQ0">Free flow at 100 %, 0 bar (L/h)</label><input id="inQ0" type="number" step="5" min="0">
         <label for="inQr">Flow at 100 %, rated pressure (L/h)</label><input id="inQr" type="number" step="5" min="0">
@@ -360,7 +433,7 @@
       <div class="hint">Estimate only, worked out in this page from each pump's PWM output and the measured fuel pressure. Defaults are the Walbro 525 (F90000285) figures at 13.5 V: 470 L/h and 19 A at 40 psi (2.76 bar). Kept in this browser, not on the ESP32.</div>
       </div>
       <div class="panel">
-      <h2>Fitted pumps</h2>
+      <h2>Fitted Pumps</h2>
       <div class="btnrow" style="align-items:center">
         <label><input type="checkbox" id="fit1"> 1</label>
         <label><input type="checkbox" id="fit2"> 2</label>
@@ -463,6 +536,7 @@ function onDisconnected(message) {
   updateConnButtons();
   $("connState").textContent = "Not connected";
   $("connState").className = "muted";
+  clearReady();
   if (message) log(message, "err");
 }
 
@@ -623,6 +697,23 @@ function updateLoadStrip(d) {
 // so demand = 100 - duty: 0 % with the J538 off, 100 % when it drives flat out.
 const fuelDemand = d => Math.max(0, Math.min(100, 100 - d.duty));
 
+// Drag ready indication: DRAG mode, every fitted pump at 100 % and the pressure up to the setpoint.
+// On after 0.3 s true, off after 0.5 s false, so it doesn't flicker.
+const READY_TOL_BAR = 0.25;
+let readyOn = false, readySince = 0, readyLostSince = 0;
+function updateReady(d) {
+  const fitted = [0, 1, 2].filter(i => d.fit & (1 << i));
+  const now = performance.now();
+  const ok = d.mode === 1 && d.gate && d.sensorOk && fitted.length > 0 &&
+             fitted.every(i => d.o[i] >= 99.5) && d.p >= d.tgt - READY_TOL_BAR;
+  if (ok) { readyLostSince = 0; if (!readySince) readySince = now; if (now - readySince >= 300) readyOn = true; }
+  else    { readySince = 0; if (!readyLostSince) readyLostSince = now; if (now - readyLostSince >= 500) readyOn = false; }
+  $("readyGlow").classList.toggle("on", readyOn);
+  $("vPressure").classList.toggle("ready", readyOn);
+}
+function clearReady() { readyOn = false; readySince = readyLostSince = 0; $("readyGlow").classList.remove("on"); $("vPressure").classList.remove("ready"); }
+
+let firstFit = true;
 function updateLive(d) {
   $("connState").textContent = demoTimer ? "DEMO - simulated data" : (link && link.kind === "ble" ? "Bluetooth connected" : "USB connected");
   $("connState").className = "";
@@ -655,11 +746,14 @@ function updateLive(d) {
   if (!a.length) a.push(["ok", "All OK"]);
   $("alarms").innerHTML = a.map(([c, t]) => `<span class="alarm ${c}">${t}</span>`).join("");
   updateLoadStrip(d);
+  updateReady(d);
+  if (firstFit) { firstFit = false; fitHome(); }
 }
 
 setInterval(() => {   // stale data watchdog
   if ((connected || demoTimer) && lastDataAt && performance.now() - lastDataAt > 1500) {
     $("alarms").innerHTML = `<span class="alarm critical">NO DATA FROM ESP32</span>`;
+    clearReady();
     $("connState").textContent = connected ? "Connected - no data" : $("connState").textContent;
     if (connected && performance.now() - lastDataAt > 3000) { send("hmi on"); lastDataAt = performance.now(); }
   }
@@ -702,7 +796,7 @@ function drawChart(c) {
 
   // grid + axes (recessive)
   g.strokeStyle = css("--grid"); g.lineWidth = 1; g.fillStyle = css("--muted");
-  g.font = "500 12px 'Barlow', 'Segoe UI', sans-serif"; g.textAlign = "right"; g.textBaseline = "middle";
+  g.font = "500 11px 'JetBrains Mono', ui-monospace, monospace"; g.textAlign = "right"; g.textBaseline = "middle";
   const steps = ph < 110 ? 2 : 5;          // fewer gridlines when the chart is short
   for (let i = 0; i <= steps; i++) {
     const v = yMin + (yMax - yMin) * i / steps, y = Y(v);
@@ -710,7 +804,11 @@ function drawChart(c) {
     g.fillText(v.toFixed(c.unit === "bar" ? 0 : 0), L - 6, y);
   }
   g.textAlign = "center"; g.textBaseline = "top";
-  for (let s = 0; s <= win; s += win / 6) g.fillText("-" + Math.round(win - s) + " s", X(tStart + s), H - B + 6);
+  for (let k = 0; k <= 6; k++) {
+    const s = win * k / 6;
+    g.textAlign = k === 6 ? "right" : k === 0 ? "left" : "center";
+    g.fillText(k === 6 ? "now" : "-" + Math.round(win - s) + " s", X(tStart + s), H - B + 6);
+  }
 
   // series: 2 px lines
   const vis = samples.filter(s => s.t >= tStart);
@@ -729,7 +827,7 @@ function drawChart(c) {
     let best = vis[0];
     for (const s of vis) if (Math.abs(s.t - t) < Math.abs(best.t - t)) best = s;
     const x = X(best.t);
-    g.strokeStyle = "#3a4043"; g.lineWidth = 1;
+    g.strokeStyle = "#3a433e"; g.lineWidth = 1;
     g.beginPath(); g.moveTo(Math.round(x) + .5, T); g.lineTo(Math.round(x) + .5, T + ph); g.stroke();
     for (const sr of c.series) {
       g.fillStyle = sr.color(); g.strokeStyle = css("--bg"); g.lineWidth = 2;
@@ -763,29 +861,22 @@ const EST_FIELDS = { inQ0: "q0", inQr: "qr", inI0: "i0", inIr: "ir", inPr: "pr",
 function showEst() { for (const [id, k] of Object.entries(EST_FIELDS)) { $(id).value = est[k]; $(id).classList.remove("dirty"); } }
 
 function fitHome() {
+  // Home is fixed to the screen. Mode and Pump Outputs take what they need, Fuel Pressure and Fuel Demand
+  // share the rest. Shrink the big numbers until the content of every card fits inside it.
   const home = $("pageHome");
   if (!home.classList.contains("active")) return;
-  const pad = parseFloat(getComputedStyle(document.querySelector("main")).paddingBottom);
-  const avail = Math.max(0, innerHeight - home.getBoundingClientRect().top - scrollY - pad - 4);
-  home.style.minHeight = avail + "px";
-  // shrink the big numbers until all four boxes fit above the navigation bar (not below 60 %)
+  const cards = [...home.querySelectorAll(".homeCard.grow, .homeCard.grow2")];   // the cards that share the leftover height
+  const need = c => { const cs = getComputedStyle(c);
+    return [...c.children].reduce((h, e) => h + e.offsetHeight, 0) + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom); };
+  const over = () => home.scrollHeight > home.clientHeight + 1 || cards.some(c => need(c) > c.clientHeight + 1);
   let fs = 1; home.style.setProperty("--fs", fs);
-  const need = () => [...home.children].reduce((h, c) => h + c.scrollHeight + 2, 0) + 12 * (home.children.length - 1);
-  while (fs > 0.6 && need() > avail) { fs -= 0.05; home.style.setProperty("--fs", fs.toFixed(2)); }
+  while (fs > 0.5 && over()) { fs -= 0.05; home.style.setProperty("--fs", fs.toFixed(2)); }
 }
 addEventListener("resize", fitHome);
 if (document.fonts) document.fonts.ready.then(() => { fitHome(); fitCharts(); });
 
 // On the Graphs page both charts share the height between the header and the navigation bar
-function fitCharts() {
-  const c1 = $("cPressure"), c2 = $("cOutputs");
-  if (!$("pageGraphs").classList.contains("active")) return;
-  c1.style.height = c2.style.height = "100px";
-  const bottom = c2.closest(".panel").getBoundingClientRect().bottom;
-  const spare = innerHeight - bottom - parseFloat(getComputedStyle(document.querySelector("main")).paddingBottom) - 2;
-  const h = Math.max(innerWidth <= 700 ? 130 : 90, Math.min(420, 100 + Math.floor(spare / 2)));
-  c1.style.height = c2.style.height = h + "px";
-}
+function fitCharts() { /* charts fill their share of the screen through CSS (flex) */ }
 addEventListener("resize", fitCharts);
 setTimeout(fitCharts, 0);
 
@@ -937,6 +1028,7 @@ function stopDemo() {
   clearInterval(demoTimer); demoTimer = null;
   $("btnDemo").classList.remove("active");
   $("connState").textContent = "Not connected"; $("connState").className = "muted";
+  clearReady();
 }
 $("btnDemo").onclick = () => demoTimer ? stopDemo() : startDemo();
 if (location.hash === "#demo") startDemo();
